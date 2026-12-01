@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use lloc\Msls\Admin\Icon;
 use lloc\Msls\Admin\Main;
+use lloc\Msls\Blog\Blog;
 use lloc\Msls\Component\Component;
 use lloc\Msls\Data\Json;
 use lloc\Msls\Options\Tax\OptionsTaxInterface;
@@ -63,7 +64,7 @@ class PostTag extends Main {
 			 * @since 0.9.9
 			 */
 			$args  = (array) apply_filters( 'msls_post_tag_suggest_args', $args );
-			$terms = get_terms( $args );
+			$terms = Blog::current_user_can( (int) Request::get_var( Fields::FIELD_BLOG_ID ), 'edit_posts' ) ? get_terms( $args ) : array();
 			if ( ! is_array( $terms ) ) {
 				$terms = array();
 			}

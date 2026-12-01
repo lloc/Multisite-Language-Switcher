@@ -7,6 +7,8 @@ use lloc\Msls\Admin\Main;
 use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
+use lloc\Msls\Options\Post\Post;
+use lloc\Msls\Options\Tax\Tax;
 use lloc\MslsTests\MslsUnitTestCase;
 
 use function Brain\Monkey\Functions;
@@ -42,6 +44,18 @@ final class TestMain extends MslsUnitTestCase {
 		$test = $this->MslsMainFactory();
 
 		$this->assertEquals( array( 'de_DE' => 2 ), $test->get_input_array( 1 ) );
+	}
+
+	public function test_current_user_can_edit_post(): void {
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_post', 42 )->andReturn( false );
+
+		$this->assertFalse( $this->MslsMainFactory()->current_user_can_edit( 3, 42, Post::class ) );
+	}
+
+	public function test_current_user_can_edit_term(): void {
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_term', 42 )->andReturn( true );
+
+		$this->assertTrue( $this->MslsMainFactory()->current_user_can_edit( 3, 42, Tax::class ) );
 	}
 
 	public function test_is_autosave(): void {
