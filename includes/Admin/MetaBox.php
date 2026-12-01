@@ -6,6 +6,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Component\Component;
 use lloc\Msls\Component\Wrapper;
@@ -69,7 +70,9 @@ final class MetaBox extends Main {
 				is_numeric( $value_s ) ? $args['include'] = array( $value_s ) : $args['s'] = $value_s;
 			}
 
-			$json = self::get_suggested_fields( $json, $args );
+			if ( Blog::current_user_can( (int) Request::get_var( Fields::FIELD_BLOG_ID, INPUT_POST ), 'edit_posts' ) ) {
+				$json = self::get_suggested_fields( $json, $args );
+			}
 
 			restore_current_blog();
 		}
@@ -114,7 +117,7 @@ final class MetaBox extends Main {
 		$args = (array) apply_filters( 'msls_meta_box_suggest_args', $args );
 
 		foreach ( get_posts( $args ) as $post ) {
-			if ( ! $post instanceof \WP_Post ) {
+			if ( ! $post instanceof \WP_Post || ! current_user_can( 'read_post', $post->ID ) ) {
 				continue;
 			}
 

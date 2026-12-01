@@ -120,6 +120,21 @@ class Main {
 	}
 
 	/**
+	 * Checks the edit capability for an object on the given blog
+	 *
+	 * @param int    $blog_id
+	 * @param int    $object_id
+	 * @param string $class_name
+	 *
+	 * @phpstan-param class-string<Options> $class_name
+	 *
+	 * @return bool
+	 */
+	public function current_user_can_edit( int $blog_id, int $object_id, string $class_name ): bool {
+		return Blog::current_user_can( $blog_id, is_a( $class_name, Post::class, true ) ? 'edit_post' : 'edit_term', $object_id );
+	}
+
+	/**
 	 * Delete
 	 *
 	 * @param int $object_id
@@ -160,10 +175,30 @@ class Main {
 			return;
 		}
 
+		$options = new $class_name( $object_id );
+		$temp    = $options->get_arr();
+		$input   = $this->get_input_array( $object_id );
+
+		foreach ( $this->collection->get() as $blog ) {
+			$language = $blog->get_language();
+			$new_id   = $input[ $language ] ?? 0;
+			$old_id   = (int) ( $temp[ $language ] ?? 0 );
+
+			if ( 0 === $new_id || $new_id === $old_id ) {
+				continue;
+			}
+
+			if ( ! $this->current_user_can_edit( (int) $blog->userblog_id, $new_id, $class_name ) ) {
+				unset( $input[ $language ] );
+
+				if ( 0 !== $old_id ) {
+					$input[ $language ] = $old_id;
+				}
+			}
+		}
+
 		$language = $current_blog->get_language();
-		$msla     = new LanguageArray( $this->get_input_array( $object_id ) );
-		$options  = new $class_name( $object_id );
-		$temp     = $options->get_arr();
+		$msla     = new LanguageArray( $input );
 
 		if ( 0 !== $msla->get_val( $language ) ) {
 			$options->save( $msla->get_arr( $language ) );
@@ -178,9 +213,11 @@ class Main {
 			$larr_id  = $msla->get_val( $language );
 
 			if ( 0 !== $larr_id ) {
-				$options = new $class_name( $larr_id );
-				$options->save( $msla->get_arr( $language ) );
-			} elseif ( isset( $temp[ $language ] ) ) {
+				if ( $this->current_user_can_edit( (int) $blog->userblog_id, $larr_id, $class_name ) ) {
+					$options = new $class_name( $larr_id );
+					$options->save( $msla->get_arr( $language ) );
+				}
+			} elseif ( isset( $temp[ $language ] ) && $this->current_user_can_edit( (int) $blog->userblog_id, (int) $temp[ $language ], $class_name ) ) {
 				$options = new $class_name( $temp[ $language ] );
 				$options->delete();
 			}

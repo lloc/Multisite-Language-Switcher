@@ -203,6 +203,23 @@ class Blog {
 	}
 
 	/**
+	 * Checks a capability of the current user on the given blog
+	 *
+	 * @param int    $blog_id
+	 * @param string $capability
+	 * @param mixed  ...$args
+	 *
+	 * @return bool
+	 */
+	public static function current_user_can( int $blog_id, string $capability, ...$args ): bool {
+		if ( function_exists( 'current_user_can_for_site' ) ) {
+			return current_user_can_for_site( $blog_id, $capability, ...$args );
+		}
+
+		return current_user_can_for_blog( $blog_id, $capability, ...$args ); // phpcs:ignore WordPress.WP.DeprecatedFunctions.current_user_can_for_blogFound -- fallback for WordPress < 6.7.
+	}
+
+	/**
 	 * @return string
 	 */
 	public function get_blavatar(): string {

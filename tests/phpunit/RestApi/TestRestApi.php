@@ -35,10 +35,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
 
-		Functions\expect( 'switch_to_blog' )->twice();
-		Functions\expect( 'current_user_can' )->once()->with( 'read_post', 10 )->andReturn( true );
-		Functions\expect( 'current_user_can' )->once()->with( 'edit_posts' )->andReturn( true );
-		Functions\expect( 'restore_current_blog' )->twice();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 1, 'read_post', 10 )->andReturn( true );
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 2, 'edit_posts' )->andReturn( true );
 
 		$api = new RestApi();
 		$this->assertTrue( $api->check_permission( $request ) );
@@ -50,9 +48,7 @@ final class TestRestApi extends MslsUnitTestCase {
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
 
-		Functions\expect( 'switch_to_blog' )->once()->with( 1 );
-		Functions\expect( 'current_user_can' )->once()->with( 'read_post', 10 )->andReturn( false );
-		Functions\expect( 'restore_current_blog' )->once();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 1, 'read_post', 10 )->andReturn( false );
 
 		$api = new RestApi();
 		$this->assertFalse( $api->check_permission( $request ) );
@@ -64,10 +60,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
 
-		Functions\expect( 'switch_to_blog' )->twice();
-		Functions\expect( 'current_user_can' )->once()->with( 'read_post', 10 )->andReturn( false );
-		Functions\expect( 'current_user_can' )->once()->with( 'edit_posts' )->andReturn( true );
-		Functions\expect( 'restore_current_blog' )->twice();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 1, 'read_post', 10 )->andReturn( false );
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 2, 'edit_posts' )->andReturn( true );
 
 		Filters\expectApplied( 'msls_quick_create_capability' )
 			->with( false, 10, 1, 2, 'read' )
@@ -86,9 +80,7 @@ final class TestRestApi extends MslsUnitTestCase {
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
 
-		Functions\expect( 'switch_to_blog' )->once();
-		Functions\expect( 'current_user_can' )->once()->with( 'read_post', 10 )->andReturn( true );
-		Functions\expect( 'restore_current_blog' )->once();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 1, 'read_post', 10 )->andReturn( true );
 
 		Filters\expectApplied( 'msls_quick_create_capability' )
 			->with( true, 10, 1, 2, 'read' )
@@ -104,10 +96,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
 
-		Functions\expect( 'switch_to_blog' )->twice();
-		Functions\expect( 'current_user_can' )->once()->with( 'read_post', 10 )->andReturn( true );
-		Functions\expect( 'current_user_can' )->once()->with( 'edit_posts' )->andReturn( false );
-		Functions\expect( 'restore_current_blog' )->twice();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 1, 'read_post', 10 )->andReturn( true );
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 2, 'edit_posts' )->andReturn( false );
 
 		$api = new RestApi();
 		$this->assertFalse( $api->check_permission( $request ) );
@@ -215,9 +205,7 @@ final class TestRestApi extends MslsUnitTestCase {
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
 
-		Functions\expect( 'switch_to_blog' )->once()->with( 1 );
-		Functions\expect( 'current_user_can' )->once()->with( 'read' )->andReturn( false );
-		Functions\expect( 'restore_current_blog' )->once();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 1, 'read' )->andReturn( false );
 
 		Filters\expectApplied( 'msls_quick_create_capability' )
 			->with( false, 0, 1, 2, 'read' )
@@ -232,10 +220,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
 
-		Functions\expect( 'switch_to_blog' )->twice();
-		Functions\expect( 'current_user_can' )->once()->with( 'read' )->andReturn( false );
-		Functions\expect( 'current_user_can' )->once()->with( 'edit_posts' )->andReturn( true );
-		Functions\expect( 'restore_current_blog' )->twice();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 1, 'read' )->andReturn( false );
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 2, 'edit_posts' )->andReturn( true );
 
 		Filters\expectApplied( 'msls_quick_create_capability' )
 			->with( false, 0, 1, 2, 'read' )

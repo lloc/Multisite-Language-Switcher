@@ -93,6 +93,11 @@ Please visit the [MSLS website](https://msls.co/) or use the [WordPress support 
 
 == Changelog ==
 
+= 3.1.1 =
+
+* Security: the post and term suggestions in the metabox only answer users who can edit posts on the blog they search, and they skip posts the user may not read. Before, any logged-in user could list the titles of drafts and private posts on every blog of the network.
+* Security: saving the translation links only changes posts and terms on other blogs that the user can edit. Before, an author could overwrite the translation links of any post in the network. Thanks to [kta1kri](https://github.com/kta1kri) for reporting both issues.
+
 = 3.1.0 =
 
 * New: the switcher keeps the page of a paginated request. A visitor on page 3 of an archive is sent to page 3 of the translated archive instead of the first page, for the pages of an archive as well as for a post which is split by `<!--nextpage-->`.
