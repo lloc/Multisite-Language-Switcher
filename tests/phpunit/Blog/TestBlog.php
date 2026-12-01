@@ -212,4 +212,10 @@ final class TestBlog extends MslsUnitTestCase {
 			$this->BlogFactory()->get_blavatar()
 		);
 	}
+
+	public function test_current_user_can(): void {
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_post', 42 )->andReturn( true );
+
+		$this->assertTrue( Blog::current_user_can( 3, 'edit_post', 42 ) );
+	}
 }

@@ -58,13 +58,15 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$post->ID = 42;
 
 		Functions\expect( 'filter_has_var' )->times( 3 )->andReturnTrue();
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 17 );
+		Functions\expect( 'filter_input' )->times( 3 )->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 17 );
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 17 );
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_S, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 17 );
 		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_SOURCE_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 0 );
 		Functions\expect( 'get_post_stati' )->once()->andReturn( array( 'pending', 'draft', 'future' ) );
 		Functions\expect( 'get_the_title' )->once()->andReturn( 'Test' );
 		Functions\expect( 'get_posts' )->once()->andReturn( array( $post ) );
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'current_user_can_for_site' )->justReturn( true );
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 		Functions\expect( 'wp_reset_postdata' )->once();
@@ -86,13 +88,15 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$post->ID = 42;
 
 		Functions\expect( 'filter_has_var' )->times( 3 )->andReturnTrue();
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 2 );
+		Functions\expect( 'filter_input' )->times( 3 )->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 2 );
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'post' );
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_S, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'test' );
 		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_SOURCE_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 99 );
 		Functions\expect( 'get_post_stati' )->once()->andReturn( array( 'pending', 'draft', 'future' ) );
 		Functions\expect( 'get_the_title' )->once()->andReturn( 'Test Post' );
 		Functions\expect( 'get_posts' )->once()->andReturn( array( $post ) );
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'current_user_can_for_site' )->justReturn( true );
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 		Functions\expect( 'wp_reset_postdata' )->once();
@@ -116,6 +120,57 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$this->expectOutputString( '[{"value":42,"label":"Test Post"}]' );
 
 		MetaBox::suggest();
+	}
+
+	public function test_suggest_without_capability(): void {
+		Functions\expect( 'filter_has_var' )->times( 3 )->andReturnTrue();
+		Functions\expect( 'filter_input' )->times( 3 )->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 3 );
+		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'post' );
+		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_S, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'secret' );
+		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_SOURCE_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 0 );
+		Functions\expect( 'get_post_stati' )->once()->andReturn( array( 'draft', 'private' ) );
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_posts' )->andReturn( false );
+		Functions\expect( 'get_posts' )->never();
+		Functions\expect( 'switch_to_blog' )->once()->with( 3 );
+		Functions\expect( 'restore_current_blog' )->once();
+		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
+		Functions\expect( 'wp_die' )->once()->andReturnUsing(
+			function ( $output ) {
+				echo $output;
+			}
+		);
+
+		$this->expectOutputString( '[]' );
+
+		MetaBox::suggest();
+	}
+
+	public function test_get_suggested_fields_skips_unreadable_posts(): void {
+		$public     = \Mockery::mock( 'WP_Post' );
+		$public->ID = 1;
+		$draft      = \Mockery::mock( 'WP_Post' );
+		$draft->ID  = 2;
+
+		Functions\expect( 'get_posts' )->once()->andReturn( array( $public, $draft ) );
+		Functions\expect( 'current_user_can' )->twice()->andReturnUsing(
+			function ( $capability, $post_id ) {
+				return 'read_post' === $capability && 1 === $post_id;
+			}
+		);
+		Functions\expect( 'get_the_title' )->once()->with( $public )->andReturn( 'Public' );
+		Functions\expect( 'wp_reset_postdata' )->once();
+
+		$json = MetaBox::get_suggested_fields( new Json(), array() );
+
+		$this->assertEquals(
+			array(
+				array(
+					'value' => 1,
+					'label' => 'Public',
+				),
+			),
+			$json->get()
+		);
 	}
 
 	public function test_get_suggested_fields_no_posts(): void {
@@ -358,6 +413,7 @@ final class TestMetaBox extends MslsUnitTestCase {
 		Functions\expect( 'filter_has_var' )->once()->with( INPUT_POST, Fields::FIELD_MSLS_NONCENAME )->andReturnTrue();
 		Functions\expect( 'wp_verify_nonce' )->once()->andReturnTrue();
 		Functions\expect( 'current_user_can' )->once()->andReturnTrue();
+		Functions\expect( 'current_user_can_for_site' )->twice()->andReturnTrue();
 		Functions\expect( 'get_option' )->atLeast()->once()->andReturn( array() );
 		Functions\expect( 'delete_option' )->atLeast()->once();
 		Functions\expect( 'switch_to_blog' )->once();
