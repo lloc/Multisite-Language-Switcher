@@ -2,20 +2,38 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Only the latest release on [WordPress.org](https://wordpress.org/plugins/multisite-language-switcher/)
+receives security fixes. Fixes ship as a new patch release, there are no backports to older
+branches. Please update before reporting.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+| Version | Supported |
+| ------- | --------- |
+| 3.1.x   | Yes       |
+| < 3.1   | No        |
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Please do not open a public issue, pull request or forum thread for a security problem.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Report it privately through
+[GitHub Security Advisories](https://github.com/lloc/Multisite-Language-Switcher/security/advisories/new).
+If you have no GitHub account, email [re@lloc.de](mailto:re@lloc.de) instead.
+
+Include as much of this as you can:
+
+- the affected version and your WordPress and PHP versions
+- the type of issue (XSS, CSRF, SQL injection, privilege escalation, ...)
+- the file and line, or the request, that triggers it
+- the steps to reproduce, ideally with a proof of concept
+- the impact: who can exploit it (anonymous visitor, subscriber, editor, ...) and what they gain
+
+## What Happens Next
+
+- You get an acknowledgement within 7 days.
+- I confirm or decline the report and keep you posted in the advisory.
+- A confirmed issue gets fixed in a new release. The advisory is published after the
+  release, with a CVE where it applies.
+- You are credited in the advisory and the changelog, unless you prefer not to be.
+
+Please give me a reasonable time to ship a fix before disclosing anything publicly.
+Reports via a coordinated disclosure program such as Patchstack or Wordfence are welcome too.
