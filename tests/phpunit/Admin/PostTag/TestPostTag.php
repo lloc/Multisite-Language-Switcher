@@ -85,6 +85,7 @@ final class TestPostTag extends MslsUnitTestCase {
 		Functions\expect( 'switch_to_blog' )->atLeast()->once();
 		Functions\expect( 'restore_current_blog' )->atLeast()->once();
 		Functions\expect( 'get_terms' )->atLeast()->once()->andReturn( array( $term ) );
+		Functions\when( 'current_user_can_for_site' )->justReturn( true );
 
 		self::expectOutputString( '' );
 
@@ -97,13 +98,14 @@ final class TestPostTag extends MslsUnitTestCase {
 		$term->name    = 'Test Term';
 
 		Functions\expect( 'filter_has_var' )->atLeast()->once()->andReturnTrue();
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 2 );
+		Functions\expect( 'filter_input' )->times( 3 )->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 2 );
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'post_tag' );
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_S, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'test' );
 		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_SOURCE_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 99 );
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 		Functions\expect( 'get_terms' )->once()->andReturn( array( $term ) );
+		Functions\when( 'current_user_can_for_site' )->justReturn( true );
 		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
 		Functions\expect( 'wp_die' )->once()->andReturnUsing(
 			function ( $output ) {
@@ -122,6 +124,25 @@ final class TestPostTag extends MslsUnitTestCase {
 		);
 
 		$this->expectOutputString( '[{"value":42,"label":"Test Term"}]' );
+
+		PostTag::suggest();
+	}
+
+	public function test_suggest_without_capability(): void {
+		Functions\expect( 'filter_has_var' )->atLeast()->once()->andReturnTrue();
+		Functions\expect( 'filter_input' )->atLeast()->once()->andReturn( 3 );
+		Functions\expect( 'switch_to_blog' )->once();
+		Functions\expect( 'restore_current_blog' )->once();
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_posts' )->andReturn( false );
+		Functions\expect( 'get_terms' )->never();
+		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
+		Functions\expect( 'wp_die' )->once()->andReturnUsing(
+			function ( $output ) {
+				echo $output;
+			}
+		);
+
+		$this->expectOutputString( '[]' );
 
 		PostTag::suggest();
 	}
@@ -237,6 +258,7 @@ final class TestPostTag extends MslsUnitTestCase {
 		$taxonomy->shouldReceive( 'acl_request' )->once()->andReturn( 'post_tag' );
 
 		Functions\expect( 'msls_content_types' )->once()->andReturn( $taxonomy );
+		Functions\expect( 'current_user_can_for_site' )->once()->andReturnTrue();
 		Functions\expect( 'delete_option' )->twice();
 		Functions\expect( 'switch_to_blog' )->twice();
 		Functions\expect( 'restore_current_blog' )->twice();

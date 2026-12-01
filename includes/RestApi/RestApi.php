@@ -2,6 +2,7 @@
 
 namespace lloc\Msls\RestApi;
 
+use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Db\SqlCacher;
 use lloc\Msls\Db\Query\TranslatedPostIdQuery;
@@ -176,9 +177,7 @@ class RestApi {
 	 * @return bool
 	 */
 	public static function user_can_read_source( int $source_post_id, int $source_blog_id, int $target_blog_id ): bool {
-		switch_to_blog( $source_blog_id );
-		$default = current_user_can( 'read_post', $source_post_id );
-		restore_current_blog();
+		$default = Blog::current_user_can( $source_blog_id, 'read_post', $source_post_id );
 
 		return self::apply_capability_filter( $default, $source_post_id, $source_blog_id, $target_blog_id, 'read' );
 	}
@@ -193,9 +192,7 @@ class RestApi {
 	 * @return bool
 	 */
 	public static function user_can_create_target( int $source_post_id, int $source_blog_id, int $target_blog_id ): bool {
-		switch_to_blog( $target_blog_id );
-		$default = current_user_can( 'edit_posts' );
-		restore_current_blog();
+		$default = Blog::current_user_can( $target_blog_id, 'edit_posts' );
 
 		return self::apply_capability_filter( $default, $source_post_id, $source_blog_id, $target_blog_id, 'create' );
 	}
@@ -215,9 +212,7 @@ class RestApi {
 		$source_blog_id = (int) $request->get_param( 'source_blog_id' );
 		$target_blog_id = (int) $request->get_param( 'target_blog_id' );
 
-		switch_to_blog( $source_blog_id );
-		$default_read = current_user_can( 'read' );
-		restore_current_blog();
+		$default_read = Blog::current_user_can( $source_blog_id, 'read' );
 
 		if ( ! self::apply_capability_filter( $default_read, 0, $source_blog_id, $target_blog_id, 'read' ) ) {
 			return false;

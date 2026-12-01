@@ -5,6 +5,12 @@ Thanks to Mark James for his great work. In addition I would like to
 thank [Jürgen Mayer](https://creativpin.com) for creating the plugin's
 banner.
 
+## Security
+
+Thanks to everyone who reported a vulnerability responsibly.
+
+*  [kta1kri](https://github.com/kta1kri) - cross-blog authorization in the metabox suggestions and the saving of translation links (3.1.0)
+
 ## Translators
 
 Thanks to all translators for their great work.
