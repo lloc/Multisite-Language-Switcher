@@ -127,7 +127,10 @@ class Output extends Main {
 	 * setting: it gets the automatic tag and can change it, or return an
 	 * empty string to leave it out.
 	 *
-	 * A page with a single language keeps its lone x-default link, as before.
+	 * Alternate links only make sense with at least two languages. With
+	 * fewer, no link is printed, but `msls_output_get_alternate_links_arr`
+	 * still runs with an empty array. Each hreflang code is printed once:
+	 * when two blogs map to the same code, the first one wins.
 	 *
 	 * @return string
 	 */
@@ -138,6 +141,7 @@ class Output extends Main {
 		$format    = '<link rel="alternate" href="%1$s" hreflang="%2$s" />';
 		$arr       = array();
 		$urls      = array();
+		$seen      = array();
 
 		foreach ( $blogs->get_objects() as $blog_id => $blog ) {
 			$url = apply_filters( self::MSLS_ALTERNATE_LINKS_HOOK, $blog->get_url( $options ), $blog ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
@@ -145,15 +149,18 @@ class Output extends Main {
 				continue;
 			}
 
-			$hreflang         = $href_lang->get( $blog->get_language() );
-			$urls[ $blog_id ] = (string) $url;
-			$arr[]            = sprintf( $format, esc_url( $url ), esc_attr( $hreflang ) );
+			$hreflang = $href_lang->get( $blog->get_language() );
+			if ( isset( $seen[ $hreflang ] ) ) {
+				continue;
+			}
+
+			$seen[ $hreflang ] = true;
+			$urls[ $blog_id ]  = (string) $url;
+			$arr[]             = sprintf( $format, esc_url( $url ), esc_attr( $hreflang ) );
 		}
 
-		if ( 1 === count( $arr ) ) {
-			$default = sprintf( $format, esc_url( (string) reset( $urls ) ), 'x-default' );
-
-			return apply_filters( self::MSLS_ALTERNATE_LINKS_DEFAULT_HOOK, $default ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
+		if ( count( $arr ) < 2 ) {
+			$arr = array();
 		}
 
 		$default = '';

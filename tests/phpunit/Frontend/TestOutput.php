@@ -140,12 +140,45 @@ final class TestOutput extends MslsUnitTestCase {
 				'msls_output_get_alternate_links_arr',
 				$links,
 			),
-			'a single blog becomes x-default'       => array(
+			'a single blog prints nothing'          => array(
 				array( 2 => $de ),
 				'',
 				1,
-				'msls_output_get_alternate_links_default',
-				'<link rel="alternate" href="https://example.de/" hreflang="x-default" />',
+				'msls_output_get_alternate_links_arr',
+				'',
+			),
+			'same language twice, first one wins'   => array(
+				array(
+					2 => $de,
+					4 => array(
+						'alpha2'      => 'de',
+						'language'    => 'de_DE',
+						'url'         => 'https://example.at/',
+						'description' => 'Deutsch (AT)',
+					),
+					3 => $it,
+				),
+				'',
+				3,
+				'msls_output_get_alternate_links_arr',
+				'<link rel="alternate" href="https://example.de/" hreflang="de-DE" />' . PHP_EOL .
+				'<link rel="alternate" href="https://example.it/" hreflang="it" />' . PHP_EOL .
+				'<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+			),
+			'duplicate leaves a single language'    => array(
+				array(
+					2 => $de,
+					4 => array(
+						'alpha2'      => 'de',
+						'language'    => 'de_DE',
+						'url'         => 'https://example.at/',
+						'description' => 'Deutsch (AT)',
+					),
+				),
+				'',
+				2,
+				'msls_output_get_alternate_links_arr',
+				'',
 			),
 			'blog without an url'                   => array(
 				array(
