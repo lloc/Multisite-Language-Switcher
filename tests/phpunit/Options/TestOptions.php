@@ -20,6 +20,18 @@ final class TestOptions extends MslsUnitTestCase {
 		return new Options();
 	}
 
+	public function test_get_x_default(): void {
+		$test = $this->MslsOptionsFactory();
+
+		$this->assertSame( '', $test->get_x_default() );
+
+		$test->x_default = '3';
+		$this->assertSame( '3', $test->get_x_default() );
+
+		$test->x_default = Options::X_DEFAULT_NONE;
+		$this->assertSame( 'none', $test->get_x_default() );
+	}
+
 	/**
 	 * @return array<string, array{bool, int, int, int}>
 	 */
