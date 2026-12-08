@@ -81,8 +81,11 @@ tag is added after the language links; the setting "hreflang x-default" decides
 where it points (automatically the main site of the network, else the first
 language; a chosen blog; or none). A page with a single alternate URL keeps
 its lone `x-default` tag, as before. Return an empty string to suppress the
-tag, or a different tag to replace it. With the setting on "None" the filter
-does not run.
+tag, or a different tag to replace it.
+
+A callback on this filter short-circuits the setting: MSLS no longer reads it
+and passes the automatic tag (main site, else first language), even when the
+setting is "None". The settings page then says that the field has no effect.
 
 ### msls_output_get_alternate_links_arr
 

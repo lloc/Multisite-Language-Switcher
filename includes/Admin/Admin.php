@@ -11,6 +11,7 @@ use lloc\Msls\Component\Input\Group;
 use lloc\Msls\Component\Input\Label;
 use lloc\Msls\Component\Input\Select;
 use lloc\Msls\Component\Input\Text;
+use lloc\Msls\Frontend\Output;
 use lloc\Msls\Link\Link;
 use lloc\Msls\Options\Options;
 use lloc\Msls\Plugin;
@@ -497,10 +498,11 @@ final class Admin extends Main {
         // phpcs:ignore WordPress.Security.EscapeOutput
 		echo ( new Select( 'x_default', $arr, $this->options->get_x_default() ) )->render();
 
-		printf(
-			'<p class="description">%s</p>',
-			esc_html__( 'Version for visitors whose language has no translation. Use the same setting on every site of the network.', 'multisite-language-switcher' )
-		);
+		$description = has_filter( Output::MSLS_ALTERNATE_LINKS_DEFAULT_HOOK )
+			? __( 'A filter on msls_output_get_alternate_links_default sets the x-default entry, so this setting has no effect.', 'multisite-language-switcher' )
+			: __( 'Version for visitors whose language has no translation. Use the same setting on every site of the network.', 'multisite-language-switcher' );
+
+		printf( '<p class="description">%s</p>', esc_html( $description ) );
 	}
 
 	/**

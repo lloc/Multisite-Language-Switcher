@@ -1,7 +1,8 @@
 ## Unreleased
 * Add: the alternate links in `<head>` now include an `hreflang="x-default"` entry when a page exists in several languages. A new setting "hreflang x-default" under the advanced options chooses where it points: automatically to the main site of the network (or the first language when the main site has no translation), to a specific site, or nowhere. Use the same setting on every site of the network.
 * Note: `msls_output_get_alternate_links_default` now also runs for pages with several languages, and the array passed to `msls_output_get_alternate_links_arr` contains the `x-default` entry as its last item. Code that adds its own `x-default` through that filter should check for it or set the option to "None".
-* Add `Options::get_x_default()` and the constant `Options::X_DEFAULT_NONE`.
+* A callback on `msls_output_get_alternate_links_default` overrides the setting: it receives the automatic tag and decides alone, and the settings page shows that the field has no effect.
+* Add `Options::get_x_default()`, the constant `Options::X_DEFAULT_NONE` and `Output::has_x_default_filter()`.
 
 ## 3.1.0
 * Add pagination to the links of the switcher: a visitor on page 3 of an archive is sent to page 3 of the translated archive instead of the first page. That applies to the pages of an archive as well as to the pages of a post which is split by `<!--nextpage-->`.

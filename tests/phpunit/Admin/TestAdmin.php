@@ -295,6 +295,15 @@ final class TestAdmin extends MslsUnitTestCase {
 		$obj->x_default();
 	}
 
+	public function test_x_default_with_filter(): void {
+		$obj = $this->AdminFactory();
+
+		add_filter( 'msls_output_get_alternate_links_default', '__return_empty_string' );
+
+		$this->expectOutputRegex( '/<p class="description">A filter on msls_output_get_alternate_links_default sets the x-default entry, so this setting has no effect\.<\/p>$/' );
+		$obj->x_default();
+	}
+
 	/**
 	 * @return array<string, array{mixed, string}>
 	 */

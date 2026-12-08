@@ -221,6 +221,77 @@ final class TestOutput extends MslsUnitTestCase {
 		$this->assertEquals( $expected, $test->get_alternate_links() );
 	}
 
+	/**
+	 * Columns: the x_default setting, the tag the callback returns, the result.
+	 *
+	 * @return array<string, array{string, ?string, string}>
+	 */
+	public static function x_default_filter_provider(): array {
+		$links = '<link rel="alternate" href="https://example.de/" hreflang="de" />' . PHP_EOL .
+			'<link rel="alternate" href="https://example.it/" hreflang="it" />';
+
+		return array(
+			'filter beats "none"'           => array(
+				'none',
+				null,
+				$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+			),
+			'filter gets the automatic tag' => array(
+				'2',
+				null,
+				$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+			),
+			'filter replaces the tag'       => array(
+				'2',
+				'<link rel="alternate" href="https://example.com/" hreflang="x-default" />',
+				$links . PHP_EOL . '<link rel="alternate" href="https://example.com/" hreflang="x-default" />',
+			),
+		);
+	}
+
+	#[DataProvider( 'x_default_filter_provider' )]
+	public function test_get_alternate_links_filter_short_circuits_setting( string $x_default, ?string $replacement, string $expected ): void {
+		$de = \Mockery::mock( Blog::class );
+		$de->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
+		$de->shouldReceive( 'get_url' )->andReturn( 'https://example.de/' );
+		$de->shouldReceive( 'get_alpha2' )->andReturn( 'de' );
+
+		$it = \Mockery::mock( Blog::class );
+		$it->shouldReceive( 'get_language' )->andReturn( 'it_IT' );
+		$it->shouldReceive( 'get_url' )->andReturn( 'https://example.it/' );
+		$it->shouldReceive( 'get_alpha2' )->andReturn( 'it' );
+
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get_objects' )->andReturn(
+			array(
+				2 => $de,
+				3 => $it,
+			)
+		);
+
+		$this->expect_query_context( $collection );
+
+		Functions\when( 'is_main_site' )->alias(
+			function ( $blog_id ) {
+				return 3 === $blog_id;
+			}
+		);
+
+		// Brain Monkey registers the callback for has_filter() but does not run it.
+		add_filter( 'msls_output_get_alternate_links_default', '__return_empty_string' );
+		if ( null !== $replacement ) {
+			Filters\expectApplied( 'msls_output_get_alternate_links_default' )->once()->andReturn( $replacement );
+		}
+
+		$options = \Mockery::mock( Options::class );
+		$options->shouldNotReceive( 'get_x_default' );
+
+		$test = new Output( $options, \Mockery::mock( Collection::class ) );
+
+		$this->assertTrue( $test->has_x_default_filter() );
+		$this->assertEquals( $expected, $test->get_alternate_links() );
+	}
+
 	public function test_get_alternate_links_default_filter_can_remove_x_default(): void {
 		$de = \Mockery::mock( Blog::class );
 		$de->shouldReceive( 'get_language' )->andReturn( 'de_DE' );

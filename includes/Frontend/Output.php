@@ -122,9 +122,10 @@ class Output extends Main {
 	 * language links. Which blog it points to is set in the settings
 	 * (`x_default`): automatically the main site of the network, else the
 	 * first language; a chosen blog; or none at all. When the chosen blog has
-	 * no translation of the current page, the automatic choice is used. The
-	 * `msls_output_get_alternate_links_default` filter can change the tag, or
-	 * return an empty string to leave it out.
+	 * no translation of the current page, the automatic choice is used. A
+	 * callback on `msls_output_get_alternate_links_default` overrides the
+	 * setting: it gets the automatic tag and can change it, or return an
+	 * empty string to leave it out.
 	 *
 	 * A page with a single language keeps its lone x-default link, as before.
 	 *
@@ -176,7 +177,7 @@ class Output extends Main {
 	 * @return string Empty if x-default is switched off.
 	 */
 	protected function get_x_default_url( array $urls ): string {
-		$setting = $this->options->get_x_default();
+		$setting = $this->has_x_default_filter() ? '' : $this->options->get_x_default();
 
 		if ( Options::X_DEFAULT_NONE === $setting ) {
 			return '';
@@ -193,6 +194,19 @@ class Output extends Main {
 		}
 
 		return (string) reset( $urls );
+	}
+
+	/**
+	 * Whether code decides the x-default entry
+	 *
+	 * A callback on `msls_output_get_alternate_links_default` short-circuits
+	 * the setting: it receives the automatic tag and its return value is used
+	 * as is, also when the setting is "None".
+	 *
+	 * @return bool
+	 */
+	public function has_x_default_filter(): bool {
+		return false !== has_filter( self::MSLS_ALTERNATE_LINKS_DEFAULT_HOOK );
 	}
 
 	/**
