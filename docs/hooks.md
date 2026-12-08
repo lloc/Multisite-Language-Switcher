@@ -76,15 +76,27 @@ match a canonical form your SEO setup requires.
 
 ### msls_output_get_alternate_links_default
 
-Filter on the `x-default` alternate `<link>` tag that is returned when only one
-alternate URL is available. Override this when you want to suppress, replace,
-or rewrite that default entry.
+Filter on the `x-default` alternate `<link>` tag. With several languages the
+tag is added after the language links; the setting "hreflang x-default" decides
+where it points (automatically the main site of the network, else the first
+language; a chosen blog; or none). Alternate links, and so this filter, only
+apply when at least two languages are available. Return an empty string to
+suppress the tag, or a different tag to replace it.
+
+A callback on this filter short-circuits the setting: MSLS no longer reads it
+and passes the automatic tag (main site, else first language), even when the
+setting is "None". The settings page then says that the field has no effect.
 
 ### msls_output_get_alternate_links_arr
 
 Filter on the full array of `<link rel="alternate">` strings before they are
 joined and printed in `<head>`. Use it to reorder languages, drop entries
-unconditionally, or inject additional `<link>` tags.
+unconditionally, or inject additional `<link>` tags. With fewer than two
+languages the array is empty; the filter still runs. Each hreflang code
+appears once: when two blogs map to the same code, the first one wins. The
+`x-default` entry, when present, is the last item. If a callback adds its
+own `x-default` tag, MSLS drops its entry and keeps the one of the callback, so
+a page never ends up with two.
 
 ### msls_head_hreflang
 
