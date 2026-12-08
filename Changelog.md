@@ -1,3 +1,9 @@
+## Unreleased
+* Add: the alternate links in `<head>` now include an `hreflang="x-default"` entry when a page exists in several languages. A new setting "hreflang x-default" under the advanced options chooses where it points: automatically to the main site of the network (or the first language when the main site has no translation), to a specific site, or nowhere. Use the same setting on every site of the network.
+* Note: `msls_output_get_alternate_links_default` now also runs for pages with several languages, and the array passed to `msls_output_get_alternate_links_arr` contains the `x-default` entry as its last item. Code that adds its own `x-default` through that filter keeps working: MSLS then drops its own entry, so there is never a second one.
+* A callback on `msls_output_get_alternate_links_default` overrides the setting: it receives the automatic tag and decides alone, and the settings page shows that the field has no effect.
+* Add `Options::get_x_default()`, the constant `Options::X_DEFAULT_NONE` and `Output::has_x_default_filter()`.
+
 ## 3.1.1
 * Security: the AJAX suggestions of the post and term metaboxes check `edit_posts` on the blog they search and leave out posts the user may not read. Before, any logged-in user could list the titles of drafts and private posts on every blog of the network.
 * Security: saving the translation links only touches posts and terms on other blogs the user can edit. Before, an author could overwrite the translation links of any post in the network. Reported by [kta1kri](https://github.com/kta1kri).
