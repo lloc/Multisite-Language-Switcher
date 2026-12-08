@@ -28,6 +28,7 @@ use lloc\Msls\Registry\GetSet;
  * @property int $reference_user
  * @property string $admin_display
  * @property string $admin_language
+ * @property ?string $x_default
  * @property string $after_item
  * @property string $after_output
  * @property string $before_item
@@ -43,6 +44,11 @@ class Options extends GetSet implements OptionsInterface {
 
 	public const PREFIX    = 'msls';
 	public const SEPARATOR = '';
+
+	/**
+	 * Value of the `x_default` setting that switches the hreflang x-default entry off
+	 */
+	public const X_DEFAULT_NONE = 'none';
 
 	public const PAGINATION_ARCHIVE = 'paged';
 	public const PAGINATION_SINGLE  = 'single_paged';
@@ -564,5 +570,17 @@ class Options extends GetSet implements OptionsInterface {
 	 */
 	public function get_icon_type(): string {
 		return AdminIcon::TYPE_LABEL === $this->admin_display ? AdminIcon::TYPE_LABEL : AdminIcon::TYPE_FLAG;
+	}
+
+	/**
+	 * Gets the target of the hreflang x-default entry
+	 *
+	 * An empty string means automatic (the main site of the network), `none`
+	 * switches the entry off, a number is the ID of the blog to point to.
+	 *
+	 * @return string
+	 */
+	public function get_x_default(): string {
+		return (string) ( $this->x_default ?? '' );
 	}
 }

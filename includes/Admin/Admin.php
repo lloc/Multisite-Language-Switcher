@@ -12,6 +12,7 @@ use lloc\Msls\Component\Input\Label;
 use lloc\Msls\Component\Input\Select;
 use lloc\Msls\Component\Input\Text;
 use lloc\Msls\Link\Link;
+use lloc\Msls\Options\Options;
 use lloc\Msls\Plugin;
 use lloc\Msls\Registry\Registry;
 use WP_Post_Type;
@@ -319,6 +320,7 @@ final class Admin extends Main {
 			'exclude_current_blog'    => esc_html__( 'Exclude blog', 'multisite-language-switcher' ),
 			'activate_content_import' => esc_html__( 'Content import', 'multisite-language-switcher' ),
 			'activate_quick_create'   => esc_html__( 'Quick Create', 'multisite-language-switcher' ),
+			'x_default'               => esc_html__( 'hreflang x-default', 'multisite-language-switcher' ),
 		);
 
 		return $this->add_settings_fields( $map, 'advanced_section' );
@@ -480,6 +482,28 @@ final class Admin extends Main {
 	}
 
 	/**
+	 * Shows the select-form-field 'x_default'
+	 *
+	 * Where the hreflang x-default entry points: automatically to the main
+	 * site, to a blog of the network, or nowhere.
+	 */
+	public function x_default(): void {
+		$arr = array( '' => __( 'Automatic (main site)', 'multisite-language-switcher' ) );
+		foreach ( $this->collection->get_objects() as $blog_id => $blog ) {
+			$arr[ (string) $blog_id ] = $blog->get_description();
+		}
+		$arr[ Options::X_DEFAULT_NONE ] = __( 'None', 'multisite-language-switcher' );
+
+        // phpcs:ignore WordPress.Security.EscapeOutput
+		echo ( new Select( 'x_default', $arr, $this->options->get_x_default() ) )->render();
+
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Version for visitors whose language has no translation. Use the same setting on every site of the network.', 'multisite-language-switcher' )
+		);
+	}
+
+	/**
 	 * Rewrites slugs for registered post types
 	 *
 	 * @param mixed $key
@@ -511,6 +535,10 @@ final class Admin extends Main {
 		$arr = (array) apply_filters( 'msls_admin_validate', $arr );
 
 		$arr['display'] = intval( $arr['display'] ?? 0 );
+		if ( isset( $arr['x_default'] ) ) {
+			$x_default        = is_scalar( $arr['x_default'] ) ? (string) $arr['x_default'] : '';
+			$arr['x_default'] = ( Options::X_DEFAULT_NONE === $x_default || ctype_digit( $x_default ) ) ? $x_default : '';
+		}
 		if ( isset( $arr['image_url'] ) ) {
 			$arr['image_url'] = rtrim( esc_attr( $arr['image_url'] ), '/' );
 		}

@@ -118,38 +118,81 @@ class Output extends Main {
 	/**
 	 * Get alternate links for the head section
 	 *
+	 * With several languages an x-default entry is added after the
+	 * language links. Which blog it points to is set in the settings
+	 * (`x_default`): automatically the main site of the network, else the
+	 * first language; a chosen blog; or none at all. When the chosen blog has
+	 * no translation of the current page, the automatic choice is used. The
+	 * `msls_output_get_alternate_links_default` filter can change the tag, or
+	 * return an empty string to leave it out.
+	 *
+	 * A page with a single language keeps its lone x-default link, as before.
+	 *
 	 * @return string
 	 */
 	public function get_alternate_links() {
 		$blogs     = msls_blog_collection();
 		$href_lang = new HrefLang( $blogs );
 		$options   = Options::create();
+		$format    = '<link rel="alternate" href="%1$s" hreflang="%2$s" />';
 		$arr       = array();
-		$default   = '';
+		$urls      = array();
 
-		foreach ( $blogs->get_objects() as $blog ) {
+		foreach ( $blogs->get_objects() as $blog_id => $blog ) {
 			$url = apply_filters( self::MSLS_ALTERNATE_LINKS_HOOK, $blog->get_url( $options ), $blog ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
 			if ( empty( $url ) ) {
 				continue;
 			}
 
-			$hreflang = $href_lang->get( $blog->get_language() );
-			$format   = '<link rel="alternate" href="%1$s" hreflang="%2$s" />';
-
-			if ( '' === $default ) {
-				$default = sprintf( $format, esc_url( $url ), 'x-default' );
-			}
-
-			$arr[] = sprintf( $format, esc_url( $url ), esc_attr( $hreflang ) );
+			$hreflang         = $href_lang->get( $blog->get_language() );
+			$urls[ $blog_id ] = (string) $url;
+			$arr[]            = sprintf( $format, esc_url( $url ), esc_attr( $hreflang ) );
 		}
 
 		if ( 1 === count( $arr ) ) {
+			$default = sprintf( $format, esc_url( (string) reset( $urls ) ), 'x-default' );
+
 			return apply_filters( self::MSLS_ALTERNATE_LINKS_DEFAULT_HOOK, $default ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
+		}
+
+		$target = count( $urls ) > 1 ? $this->get_x_default_url( $urls ) : '';
+		if ( '' !== $target ) {
+			$default = (string) apply_filters( self::MSLS_ALTERNATE_LINKS_DEFAULT_HOOK, sprintf( $format, esc_url( $target ), 'x-default' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
+			if ( '' !== $default ) {
+				$arr[] = $default;
+			}
 		}
 
 		$arr = (array) apply_filters( self::MSLS_ALTERNATE_LINKS_ARR_HOOK, $arr ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
 
 		return implode( PHP_EOL, $arr );
+	}
+
+	/**
+	 * Picks the URL for the x-default entry
+	 *
+	 * @param array<int|string, string> $urls Alternate URLs keyed by blog ID, at least two.
+	 *
+	 * @return string Empty if x-default is switched off.
+	 */
+	protected function get_x_default_url( array $urls ): string {
+		$setting = $this->options->get_x_default();
+
+		if ( Options::X_DEFAULT_NONE === $setting ) {
+			return '';
+		}
+
+		if ( '' !== $setting && isset( $urls[ (int) $setting ] ) ) {
+			return $urls[ (int) $setting ];
+		}
+
+		foreach ( $urls as $blog_id => $url ) {
+			if ( is_main_site( (int) $blog_id ) ) {
+				return $url;
+			}
+		}
+
+		return (string) reset( $urls );
 	}
 
 	/**

@@ -25,6 +25,7 @@ final class TestAdmin extends MslsUnitTestCase {
 		$options->shouldReceive( 'is_empty' )->andReturns( false );
 		$options->shouldReceive( 'get_available_languages' )->andReturns( array( 'de_DE', 'it_IT' ) );
 		$options->shouldReceive( 'get_icon_type' )->andReturns( 'flag' );
+		$options->shouldReceive( 'get_x_default' )->andReturns( '' );
 
 		$blog = \Mockery::mock( Blog::class );
 		$blog->shouldReceive( 'get_title' )->andReturns( 'abc (DEF)' );
@@ -54,6 +55,12 @@ final class TestAdmin extends MslsUnitTestCase {
 		$collection->shouldReceive( 'get_current_blog_id' )->andReturns( 1 );
 		$collection->shouldReceive( 'get_plugin_active_blogs' )->andReturns( $blogs );
 		$collection->shouldReceive( 'get_users' )->andReturns( $users );
+		$collection->shouldReceive( 'get_objects' )->andReturns(
+			array(
+				1 => $blogs[0],
+				2 => $blogs[1],
+			)
+		);
 
 		return new Admin( $options, $collection );
 	}
@@ -281,6 +288,39 @@ final class TestAdmin extends MslsUnitTestCase {
 		$obj->content_priority();
 	}
 
+	public function test_x_default(): void {
+		$obj = $this->AdminFactory();
+
+		$this->expectOutputRegex( '/^<select id="x_default" name="msls\[x_default\]"><option value="" >Automatic \(main site\)<\/option><option value="1" >DEF<\/option><option value="2" >XYZ<\/option><option value="none" >None<\/option><\/select><p class="description">.+<\/p>$/' );
+		$obj->x_default();
+	}
+
+	/**
+	 * @return array<string, array{mixed, string}>
+	 */
+	public static function x_default_provider(): array {
+		return array(
+			'automatic' => array( '', '' ),
+			'none'      => array( 'none', 'none' ),
+			'blog id'   => array( '3', '3' ),
+			'garbage'   => array( '<script>', '' ),
+			'negative'  => array( '-1', '' ),
+			'array'     => array( array( '2' ), '' ),
+		);
+	}
+
+	/**
+	 * @param mixed $input
+	 */
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'x_default_provider' )]
+	public function test_validate_x_default( $input, string $expected ): void {
+		$obj = $this->AdminFactory();
+
+		$result = $obj->validate( array( 'x_default' => $input ) );
+
+		$this->assertSame( $expected, $result['x_default'] );
+	}
+
 	public function test_validate(): void {
 		$obj = $this->AdminFactory();
 
@@ -340,9 +380,9 @@ final class TestAdmin extends MslsUnitTestCase {
 	public function test_advanced_section(): void {
 		$obj = $this->AdminFactory();
 
-		Functions\expect( 'add_settings_field' )->times( 6 )->andReturnFirstArg();
+		Functions\expect( 'add_settings_field' )->times( 7 )->andReturnFirstArg();
 
-		$this->assertEquals( 6, $obj->advanced_section() );
+		$this->assertEquals( 7, $obj->advanced_section() );
 	}
 
 	public function test_rewrites_section(): void {
