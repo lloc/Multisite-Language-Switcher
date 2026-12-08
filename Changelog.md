@@ -1,3 +1,7 @@
+## 3.1.1
+* Security: the AJAX suggestions of the post and term metaboxes check `edit_posts` on the blog they search and leave out posts the user may not read. Before, any logged-in user could list the titles of drafts and private posts on every blog of the network.
+* Security: saving the translation links only touches posts and terms on other blogs the user can edit. Before, an author could overwrite the translation links of any post in the network. Reported by [kta1kri](https://github.com/kta1kri).
+
 ## 3.1.0
 * Add pagination to the links of the switcher: a visitor on page 3 of an archive is sent to page 3 of the translated archive instead of the first page. That applies to the pages of an archive as well as to the pages of a post which is split by `<!--nextpage-->`.
 * Add `Options::get_max_pages()` to the whole options hierarchy, together with the `Options::PAGINATION_ARCHIVE` and `Options::PAGINATION_SINGLE` constants. A page is only added when the other blog has it, so a link which would be out of range still points to the first page.
