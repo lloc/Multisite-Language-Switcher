@@ -156,7 +156,8 @@ class Output extends Main {
 			return apply_filters( self::MSLS_ALTERNATE_LINKS_DEFAULT_HOOK, $default ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
 		}
 
-		$target = count( $urls ) > 1 ? $this->get_x_default_url( $urls ) : '';
+		$default = '';
+		$target  = count( $urls ) > 1 ? $this->get_x_default_url( $urls ) : '';
 		if ( '' !== $target ) {
 			$default = (string) apply_filters( self::MSLS_ALTERNATE_LINKS_DEFAULT_HOOK, sprintf( $format, esc_url( $target ), 'x-default' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
 			if ( '' !== $default ) {
@@ -166,7 +167,43 @@ class Output extends Main {
 
 		$arr = (array) apply_filters( self::MSLS_ALTERNATE_LINKS_ARR_HOOK, $arr ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
 
-		return implode( PHP_EOL, $arr );
+		return implode( PHP_EOL, $this->remove_own_x_default( $arr, $default ) );
+	}
+
+	/**
+	 * Drops the x-default entry of MSLS when a callback added its own
+	 *
+	 * Before MSLS printed x-default for pages with several languages, sites
+	 * added it through `msls_output_get_alternate_links_arr`. Their entry wins,
+	 * so an update does not leave them with two.
+	 *
+	 * @param mixed[] $arr Alternate link tags after the filter.
+	 * @param string  $own The x-default tag MSLS added, empty if none.
+	 *
+	 * @return mixed[]
+	 */
+	protected function remove_own_x_default( array $arr, string $own ): array {
+		if ( '' === $own ) {
+			return $arr;
+		}
+
+		$x_defaults = array_filter(
+			$arr,
+			function ( $tag ): bool {
+				return is_string( $tag ) && 1 === preg_match( '/hreflang\s*=\s*["\']?x-default\b/i', $tag );
+			}
+		);
+
+		if ( count( $x_defaults ) < 2 ) {
+			return $arr;
+		}
+
+		$key = array_search( $own, $arr, true );
+		if ( false !== $key ) {
+			unset( $arr[ $key ] );
+		}
+
+		return array_values( $arr );
 	}
 
 	/**

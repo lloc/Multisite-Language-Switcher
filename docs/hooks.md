@@ -92,8 +92,9 @@ setting is "None". The settings page then says that the field has no effect.
 Filter on the full array of `<link rel="alternate">` strings before they are
 joined and printed in `<head>`. Use it to reorder languages, drop entries
 unconditionally, or inject additional `<link>` tags. With several languages
-the `x-default` entry, when present, is the last item. A callback that already
-adds its own `x-default` tag should check for it, or it prints a second one.
+the `x-default` entry, when present, is the last item. If a callback adds its
+own `x-default` tag, MSLS drops its entry and keeps the one of the callback, so
+a page never ends up with two.
 
 ### msls_head_hreflang
 

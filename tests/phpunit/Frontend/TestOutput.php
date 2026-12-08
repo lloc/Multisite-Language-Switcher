@@ -328,6 +328,84 @@ final class TestOutput extends MslsUnitTestCase {
 		);
 	}
 
+	/**
+	 * Columns: what the arr callback adds, the result after the links.
+	 *
+	 * @return array<string, array{string[], string}>
+	 */
+	public static function own_x_default_provider(): array {
+		$own = '<link rel="alternate" href="https://example.it/" hreflang="x-default" />';
+
+		return array(
+			'callback adds x-default, attributes swapped' => array(
+				array( '<link rel="alternate" hreflang="x-default" href="https://example.de/" />' ),
+				'<link rel="alternate" hreflang="x-default" href="https://example.de/" />',
+			),
+			'callback adds x-default in single quotes'    => array(
+				array( "<link rel='alternate' hreflang='x-default' href='https://example.de/' />" ),
+				"<link rel='alternate' hreflang='x-default' href='https://example.de/' />",
+			),
+			'callback adds the same tag'                  => array(
+				array( $own ),
+				$own,
+			),
+			'callback adds another link only'             => array(
+				array( '<link rel="alternate" href="https://example.fr/" hreflang="fr" />' ),
+				$own . PHP_EOL . '<link rel="alternate" href="https://example.fr/" hreflang="fr" />',
+			),
+		);
+	}
+
+	/**
+	 * @param string[] $added
+	 */
+	#[DataProvider( 'own_x_default_provider' )]
+	public function test_get_alternate_links_keeps_x_default_of_arr_callback( array $added, string $expected ): void {
+		$de = \Mockery::mock( Blog::class );
+		$de->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
+		$de->shouldReceive( 'get_url' )->andReturn( 'https://example.de/' );
+		$de->shouldReceive( 'get_alpha2' )->andReturn( 'de' );
+
+		$it = \Mockery::mock( Blog::class );
+		$it->shouldReceive( 'get_language' )->andReturn( 'it_IT' );
+		$it->shouldReceive( 'get_url' )->andReturn( 'https://example.it/' );
+		$it->shouldReceive( 'get_alpha2' )->andReturn( 'it' );
+
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get_objects' )->andReturn(
+			array(
+				2 => $de,
+				3 => $it,
+			)
+		);
+
+		$this->expect_query_context( $collection );
+
+		Functions\when( 'is_main_site' )->alias(
+			function ( $blog_id ) {
+				return 3 === $blog_id;
+			}
+		);
+
+		Filters\expectApplied( 'msls_output_get_alternate_links_arr' )->once()->andReturnUsing(
+			function ( array $arr ) use ( $added ) {
+				return array_merge( $arr, $added );
+			}
+		);
+
+		$options = \Mockery::mock( Options::class );
+		$options->shouldReceive( 'get_x_default' )->andReturn( '' );
+
+		$test = new Output( $options, \Mockery::mock( Collection::class ) );
+
+		$this->assertEquals(
+			'<link rel="alternate" href="https://example.de/" hreflang="de" />' . PHP_EOL .
+			'<link rel="alternate" href="https://example.it/" hreflang="it" />' . PHP_EOL .
+			$expected,
+			$test->get_alternate_links()
+		);
+	}
+
 	public function test___toString_no_translation(): void {
 		$expected = '<a href="https://example.com" title="Example">Example</a>';
 
