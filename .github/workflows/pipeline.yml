@@ -18,15 +18,34 @@ concurrency:
 
 jobs:
   # CI: pull requests, master, tags
-  unit-tests:
+  phpunit:
+    name: PHPUnit (PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.4', '8.5', '8.6' ]
     steps:
       - name: Checkout project
         uses: actions/checkout@v7
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
       - name: Composer dependencies
-        run: composer install
+        run: composer install --prefer-dist --no-progress
       - name: Run Testsuite
         run: composer phpunit
+
+  unit-tests:
+    name: Unit tests
+    needs: phpunit
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every PHP version to pass
+        run: test "${{ needs.phpunit.result }}" = success
 
   static-analysis:
     name: PHPStan and PHPCS
@@ -60,7 +79,7 @@ jobs:
         run: git ls-files '*.php' | grep -vE '^(tests|bin)/' | xargs -n1 -P4 php -l
 
   plugin-check:
-    name: test
+    name: Plugin Check
     needs: [unit-tests, static-analysis, php74-compat]
     runs-on: ubuntu-latest
     permissions:
@@ -114,6 +133,7 @@ jobs:
 
   # Master: pushes to master only
   code-coverages:
+    name: Code coverage
     needs: unit-tests
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
@@ -128,7 +148,7 @@ jobs:
         uses: codecov/codecov-action@v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          file: tests/coverage.xml
+          files: tests/coverage.xml
 
   build-branch:
     name: Publish build branch
