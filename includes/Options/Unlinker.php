@@ -42,6 +42,10 @@ final class Unlinker {
 	 * @param int $post_id
 	 */
 	public function delete_post( $post_id ): void {
+		if ( false !== wp_is_post_revision( (int) $post_id ) ) {
+			return;
+		}
+
 		$this->unlink( (int) $post_id, Post::class );
 	}
 

@@ -223,6 +223,20 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->assertSame( 2, $this->blog_id );
 	}
 
+	public function test_delete_post_skips_revisions(): void {
+		$this->db = array(
+			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
+			2 => array( 'msls_20' => array( 'en_US' => 10 ) ),
+		);
+		$before   = $this->db;
+
+		Functions\when( 'wp_is_post_revision' )->justReturn( 9 );
+
+		$this->unlinker()->delete_post( 10 );
+
+		$this->assertSame( $before, $this->db );
+	}
+
 	public function test_delete_post_without_translations(): void {
 		Functions\expect( 'switch_to_blog' )->never();
 
