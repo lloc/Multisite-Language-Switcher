@@ -114,7 +114,8 @@ it, so activate it once per fresh **development** environment with the command a
 GitHub Actions workflows:
 
 - `test.yml` — PHPUnit, PHPStan and PHPCS (WordPress Coding Standards and PHP 7.4 compatibility)
-  on every push (plus Codecov upload on `master`)
+  on pull requests and pushes to `master` (plus Codecov upload on `master`); `unit-tests` is a
+  required check, so it must run on `pull_request` or fork PRs can never merge
 - `e2e.yml` — the Playwright `local` project (admin + frontend specs) on pull requests and
   pushes to `master`; visual specs and the `live` project are not run in CI
 - `plugin-check.yml` — WordPress.org Plugin Check on pull requests and `master`
