@@ -21,18 +21,26 @@ use lloc\Msls\Options\Tax\Tax;
 final class Unlinker {
 
 	/**
-	 * Collection of blog objects
+	 * Collection of blog objects, resolved on first use
 	 *
-	 * @var Collection
+	 * @var Collection|null
 	 */
-	protected Collection $collection;
+	protected ?Collection $collection;
 
-	public function __construct( Collection $collection ) {
+	/**
+	 * Builds the unlinker
+	 *
+	 * Without a collection, the blog collection is built only when an object
+	 * is deleted, not on every request that registers the hooks.
+	 *
+	 * @param Collection|null $collection
+	 */
+	public function __construct( ?Collection $collection = null ) {
 		$this->collection = $collection;
 	}
 
 	public static function init(): void {
-		$obj = new self( msls_blog_collection() );
+		$obj = new self();
 
 		add_action( 'before_delete_post', array( $obj, 'delete_post' ) );
 		add_action( 'delete_term', array( $obj, 'delete_term' ) );
@@ -72,7 +80,7 @@ final class Unlinker {
 	 * @phpstan-param class-string<Options> $class_name
 	 */
 	public function unlink( int $object_id, string $class_name ): void {
-		$collection = $this->collection;
+		$collection = $this->get_collection();
 		$blog_id    = get_current_blog_id();
 
 		$current_blog = $collection->get_object( $blog_id );
@@ -112,5 +120,13 @@ final class Unlinker {
 		}
 
 		$options->delete();
+	}
+
+	protected function get_collection(): Collection {
+		if ( is_null( $this->collection ) ) {
+			$this->collection = msls_blog_collection();
+		}
+
+		return $this->collection;
 	}
 }

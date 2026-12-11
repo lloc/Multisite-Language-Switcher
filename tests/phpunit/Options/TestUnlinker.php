@@ -103,8 +103,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		return new Unlinker( $collection );
 	}
 
-	public function test_init(): void {
-		Functions\expect( 'msls_blog_collection' )->once()->andReturn( \Mockery::mock( Collection::class ) );
+	public function test_init_builds_no_collection(): void {
+		Functions\expect( 'msls_blog_collection' )->never();
 
 		Actions\expectAdded( 'before_delete_post' )->once();
 		Actions\expectAdded( 'delete_term' )->once();
@@ -235,6 +235,17 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->unlinker()->delete_post( 10 );
 
 		$this->assertSame( $before, $this->db );
+	}
+
+	public function test_collection_is_resolved_on_first_use(): void {
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get_object' )->once()->andReturn( null );
+
+		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
+
+		$this->expectNotToPerformAssertions();
+
+		( new Unlinker() )->delete_post( 10 );
 	}
 
 	public function test_delete_post_without_translations(): void {
