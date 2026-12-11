@@ -1,0 +1,211 @@
+<?php declare( strict_types=1 );
+
+namespace lloc\MslsTests\Options;
+
+use Brain\Monkey\Actions;
+use Brain\Monkey\Functions;
+use lloc\Msls\Blog\Blog;
+use lloc\Msls\Blog\Collection;
+use lloc\Msls\Options\Unlinker;
+use lloc\MslsTests\MslsUnitTestCase;
+
+final class TestUnlinker extends MslsUnitTestCase {
+
+	/**
+	 * Option rows per blog ID, as the stubbed option API sees them
+	 *
+	 * @var array<int, array<string, array<string, int>>>
+	 */
+	private array $db = array();
+
+	private int $blog_id = 1;
+
+	/**
+	 * @var int[]
+	 */
+	private array $stack = array();
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		$this->blog_id = 1;
+		$this->stack   = array();
+
+		Functions\when( 'switch_to_blog' )->alias(
+			function ( $blog_id ): bool {
+				$this->stack[] = $this->blog_id;
+				$this->blog_id = (int) $blog_id;
+
+				return true;
+			}
+		);
+		Functions\when( 'restore_current_blog' )->alias(
+			function (): bool {
+				$this->blog_id = (int) array_pop( $this->stack );
+
+				return true;
+			}
+		);
+		Functions\when( 'get_option' )->alias(
+			function ( string $name ) {
+				return $this->db[ $this->blog_id ][ $name ] ?? false;
+			}
+		);
+		Functions\when( 'delete_option' )->alias(
+			function ( string $name ): bool {
+				unset( $this->db[ $this->blog_id ][ $name ] );
+
+				return true;
+			}
+		);
+		Functions\when( 'add_option' )->alias(
+			function ( string $name, $value ): bool {
+				$this->db[ $this->blog_id ][ $name ] = $value;
+
+				return true;
+			}
+		);
+	}
+
+	private function blog( int $blog_id, string $language ): Blog {
+		$blog = \Mockery::mock( Blog::class );
+		$blog->shouldReceive( 'get_language' )->andReturn( $language );
+		$blog->userblog_id = $blog_id;
+
+		return $blog;
+	}
+
+	private function unlinker(): Unlinker {
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get_current_blog' )->andReturn( $this->blog( 1, 'en_US' ) );
+		$collection->shouldReceive( 'get' )->andReturn(
+			array(
+				2 => $this->blog( 2, 'de_DE' ),
+				3 => $this->blog( 3, 'fr_FR' ),
+			)
+		);
+
+		return new Unlinker( $collection );
+	}
+
+	public function test_init(): void {
+		Functions\expect( 'msls_blog_collection' )->once()->andReturn( \Mockery::mock( Collection::class ) );
+
+		Actions\expectAdded( 'before_delete_post' )->once();
+		Actions\expectAdded( 'delete_term' )->once();
+
+		$this->expectNotToPerformAssertions();
+
+		Unlinker::init();
+	}
+
+	public function test_delete_post_keeps_the_remaining_translations_linked(): void {
+		$this->db = array(
+			1 => array(
+				'msls_10' => array(
+					'de_DE' => 20,
+					'fr_FR' => 30,
+				),
+			),
+			2 => array(
+				'msls_20' => array(
+					'en_US' => 10,
+					'fr_FR' => 30,
+				),
+			),
+			3 => array(
+				'msls_30' => array(
+					'en_US' => 10,
+					'de_DE' => 20,
+				),
+			),
+		);
+
+		$this->unlinker()->delete_post( 10 );
+
+		$this->assertSame(
+			array(
+				1 => array(),
+				2 => array( 'msls_20' => array( 'fr_FR' => 30 ) ),
+				3 => array( 'msls_30' => array( 'de_DE' => 20 ) ),
+			),
+			$this->db
+		);
+		$this->assertSame( 1, $this->blog_id );
+	}
+
+	public function test_delete_post_removes_a_sibling_option_left_without_links(): void {
+		$this->db = array(
+			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
+			2 => array( 'msls_20' => array( 'en_US' => 10 ) ),
+		);
+
+		$this->unlinker()->delete_post( 10 );
+
+		$this->assertSame(
+			array(
+				1 => array(),
+				2 => array(),
+			),
+			$this->db
+		);
+	}
+
+	public function test_delete_post_leaves_a_sibling_linked_to_another_post_alone(): void {
+		$this->db = array(
+			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
+			2 => array( 'msls_20' => array( 'en_US' => 11 ) ),
+		);
+
+		$this->unlinker()->delete_post( 10 );
+
+		$this->assertSame(
+			array(
+				1 => array(),
+				2 => array( 'msls_20' => array( 'en_US' => 11 ) ),
+			),
+			$this->db
+		);
+	}
+
+	public function test_delete_post_without_translations(): void {
+		Functions\expect( 'switch_to_blog' )->never();
+
+		$this->unlinker()->delete_post( 10 );
+
+		$this->assertSame( array(), $this->db );
+	}
+
+	public function test_delete_term(): void {
+		$this->db = array(
+			1 => array( 'msls_term_5' => array( 'de_DE' => 6 ) ),
+			2 => array(
+				'msls_term_6' => array(
+					'en_US' => 5,
+					'fr_FR' => 7,
+				),
+			),
+		);
+
+		$this->unlinker()->delete_term( 5 );
+
+		$this->assertSame(
+			array(
+				1 => array(),
+				2 => array( 'msls_term_6' => array( 'fr_FR' => 7 ) ),
+			),
+			$this->db
+		);
+	}
+
+	public function test_unlink_without_current_blog(): void {
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get_current_blog' )->andReturn( null );
+
+		Functions\expect( 'get_option' )->never();
+
+		$this->expectNotToPerformAssertions();
+
+		( new Unlinker( $collection ) )->delete_post( 10 );
+	}
+}

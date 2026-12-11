@@ -1,0 +1,101 @@
+<?php declare( strict_types=1 );
+
+namespace lloc\Msls\Options;
+
+use lloc\Msls\Blog\Collection;
+use lloc\Msls\Options\Post\Post;
+use lloc\Msls\Options\Tax\Tax;
+
+/**
+ * Removes a deleted post or term from the translations it was linked to
+ *
+ * The hooks are registered on every request, not only on the admin screens,
+ * because posts are deleted from many places: the post list, the editors
+ * through the REST API, WP-CLI, and the cron event that empties the trash.
+ *
+ * Trashing a post does not unlink it. It can still be restored, and the
+ * frontend leaves it out of the alternate links while it is not published.
+ *
+ * @package Msls
+ */
+final class Unlinker {
+
+	/**
+	 * Collection of blog objects
+	 *
+	 * @var Collection
+	 */
+	protected Collection $collection;
+
+	public function __construct( Collection $collection ) {
+		$this->collection = $collection;
+	}
+
+	public static function init(): void {
+		$obj = new self( msls_blog_collection() );
+
+		add_action( 'before_delete_post', array( $obj, 'delete_post' ) );
+		add_action( 'delete_term', array( $obj, 'delete_term' ) );
+	}
+
+	/**
+	 * @param int $post_id
+	 */
+	public function delete_post( $post_id ): void {
+		$this->unlink( (int) $post_id, Post::class );
+	}
+
+	/**
+	 * @param int $term_id
+	 */
+	public function delete_term( $term_id ): void {
+		$this->unlink( (int) $term_id, Tax::class );
+	}
+
+	/**
+	 * Drops the object from the links of its translations and deletes its own links
+	 *
+	 * The translations stay linked to each other. No capability is checked:
+	 * the object is gone, and the empty-trash cron event runs without a user.
+	 *
+	 * @param int    $object_id
+	 * @param string $class_name
+	 *
+	 * @phpstan-param class-string<Options> $class_name
+	 */
+	public function unlink( int $object_id, string $class_name ): void {
+		$current_blog = $this->collection->get_current_blog();
+		if ( is_null( $current_blog ) ) {
+			return;
+		}
+
+		$options = new $class_name( $object_id );
+		$links   = $options->get_arr();
+		if ( empty( $links ) ) {
+			return;
+		}
+
+		$language = $current_blog->get_language();
+
+		foreach ( $this->collection->get() as $blog ) {
+			$sibling_id = (int) ( $links[ $blog->get_language() ] ?? 0 );
+			if ( 0 === $sibling_id ) {
+				continue;
+			}
+
+			switch_to_blog( $blog->userblog_id );
+
+			$sibling = new $class_name( $sibling_id );
+			$arr     = $sibling->get_arr();
+
+			if ( (int) ( $arr[ $language ] ?? 0 ) === $object_id ) {
+				unset( $arr[ $language ] );
+				$sibling->save( $arr );
+			}
+
+			restore_current_blog();
+		}
+
+		$options->delete();
+	}
+}
