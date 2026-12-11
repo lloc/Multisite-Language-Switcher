@@ -308,7 +308,7 @@ class Collection extends Instance {
 	 * @param string|string[] $fields
 	 * @param int             $number
 	 *
-	 * @return array<string, int>
+	 * @return array<int, mixed>
 	 */
 	public function get_users( $fields = 'all', int $number = Admin::MAX_REFERENCE_USERS ): array {
 		$args = array(

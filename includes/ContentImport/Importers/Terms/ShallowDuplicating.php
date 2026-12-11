@@ -111,6 +111,7 @@ class ShallowDuplicating extends BaseImporter {
 	 */
 	protected function create_local_term( \WP_Term $term, OptionsTaxInterface $msls_term, $dest_lang ) {
 		$meta         = get_term_meta( $term->term_id );
+		$meta         = is_array( $meta ) ? $meta : array();
 		$dest_term_id = wp_create_term( $term->name, $term->taxonomy );
 
 		if ( $dest_term_id instanceof \WP_Error ) {

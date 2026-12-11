@@ -61,7 +61,7 @@ markup the specs assert on. See `docs/e2e-testing.md` for the full contract.
 
 ### Local Development Environment
 ```bash
-npx wp-env start                    # Start WordPress multisite via wp-env (PHP 8.3)
+npx wp-env start                    # Start WordPress multisite via wp-env (PHP 8.4)
 npx wp-env stop
 npx wp-env reset tests              # Wipe the tests database (fresh-install check)
 npx wp-env run cli wp plugin activate multisite-language-switcher --network
@@ -115,7 +115,9 @@ GitHub Actions workflows:
 
 - `test.yml` — PHPUnit, PHPStan and PHPCS (WordPress Coding Standards and PHP 7.4 compatibility)
   on pull requests and pushes to `master` (plus Codecov upload on `master`); `unit-tests` is a
-  required check, so it must run on `pull_request` or fork PRs can never merge
+  required check, so it must run on `pull_request` or fork PRs can never merge. PHPUnit runs as
+  the `phpunit` matrix on PHP 8.4, 8.5 and 8.6; `unit-tests` is only a gate that fails unless
+  every matrix entry passed, so the required check name stays stable when versions change
 - `e2e.yml` — the Playwright `local` project (admin + frontend specs) on pull requests and
   pushes to `master`; visual specs and the `live` project are not run in CI
 - `plugin-check.yml` — WordPress.org Plugin Check on pull requests and `master`
