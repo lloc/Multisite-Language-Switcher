@@ -211,9 +211,9 @@ class ContentImporter extends Instance {
 
 		$id = get_the_ID();
 
-		if ( false !== $id && ! empty( $id ) ) {
-			restore_current_blog();
+		restore_current_blog();
 
+		if ( false !== $id && ! empty( $id ) ) {
 			return $id;
 		}
 

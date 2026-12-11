@@ -4,10 +4,12 @@ namespace lloc\MslsTests\ContentImport\Importers;
 
 use lloc\Msls\ContentImport\Importers\TermsImporters;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestTermsImporters extends MslsUnitTestCase {
 
-	public function testDetails(): void {
+	#[Test]
+	public function details_lists_the_available_importers(): void {
 		$test = new TermsImporters();
 
 		$expected = (object) array(

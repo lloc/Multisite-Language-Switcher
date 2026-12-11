@@ -4,10 +4,12 @@ namespace lloc\MslsTests\ContentImport\Importers;
 
 use lloc\Msls\ContentImport\Importers\PostThumbnailImporters;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestPostThumbnailImporters extends MslsUnitTestCase {
 
-	public function testDetails(): void {
+	#[Test]
+	public function details_lists_the_available_importers(): void {
 		$test = new PostThumbnailImporters();
 
 		$expected = (object) array(

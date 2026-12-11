@@ -7,10 +7,12 @@ use lloc\Msls\ContentImport\ImportCoordinates;
 use lloc\Msls\ContentImport\Importers\PostFields\Duplicating;
 use lloc\Msls\ContentImport\Importers\PostFieldsImporters;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestPostFieldsImporters extends MslsUnitTestCase {
 
-	public function testMake(): void {
+	#[Test]
+	public function make_returns_the_importer_from_the_filter(): void {
 		$importer = \Mockery::mock( Duplicating::class );
 
 		$test = new PostFieldsImporters();
@@ -20,7 +22,8 @@ final class TestPostFieldsImporters extends MslsUnitTestCase {
 		$this->assertEquals( $importer, $test->make( new ImportCoordinates() ) );
 	}
 
-	public function testDetails(): void {
+	#[Test]
+	public function details_lists_the_available_importers(): void {
 		$test = new PostFieldsImporters();
 
 		$expected = (object) array(

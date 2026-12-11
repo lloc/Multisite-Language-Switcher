@@ -6,10 +6,11 @@ use lloc\Msls\ContentImport\ImportCoordinates;
 use lloc\MslsTests\MslsUnitTestCase;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestImportCoordinates extends MslsUnitTestCase {
 
-	public function ImportCoordinatesFactory(): ImportCoordinates {
+	public function importCoordinates(): ImportCoordinates {
 		$test = new ImportCoordinates();
 
 		$test->source_blog_id = 1;
@@ -26,7 +27,7 @@ final class TestImportCoordinates extends MslsUnitTestCase {
 	/**
 	 * @return array<string, array{\WP_Post|null, \WP_Post|null, \WP_Post|null, string|null, string|null, bool}>
 	 */
-	public static function validate_provider(): array {
+	public static function validationCases(): array {
 		$post = \Mockery::mock( \WP_Post::class );
 
 		return array(
@@ -39,18 +40,20 @@ final class TestImportCoordinates extends MslsUnitTestCase {
 		);
 	}
 
-	#[DataProvider( 'validate_provider' )]
-	public function testValidate( $post_a, $post_b, $source_post, $lang_a, $lang_b, $expected ): void {
+	#[Test]
+	#[DataProvider( 'validationCases' )]
+	public function validate_checks_posts_and_languages( $post_a, $post_b, $source_post, $lang_a, $lang_b, $expected ): void {
 		Functions\expect( 'get_blog_post' )->andReturn( $post_a, $post_b );
 		Functions\expect( 'get_blog_option' )->andReturn( $lang_a, $lang_b );
 
-		$test              = $this->ImportCoordinatesFactory();
+		$test              = $this->importCoordinates();
 		$test->source_post = $source_post;
 
 		$this->assertEquals( $expected, $test->validate() );
 	}
 
-	public function testParseImportersFromPost(): void {
+	#[Test]
+	public function parse_importers_from_request_reads_the_query_string(): void {
 		Functions\expect( 'filter_has_var' )
 			->once()
 			->with( INPUT_POST, ImportCoordinates::IMPORTERS_GLOBAL_KEY )
@@ -64,7 +67,7 @@ final class TestImportCoordinates extends MslsUnitTestCase {
 			->with( INPUT_GET, ImportCoordinates::IMPORTERS_GLOBAL_KEY, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY )
 			->andReturn( array( 'pagesType' => 'pagesSlug' ) );
 
-		$test = $this->ImportCoordinatesFactory();
+		$test = $this->importCoordinates();
 
 		$this->assertNull( $test->get_importer_for( 'pagesType' ) );
 
@@ -73,8 +76,9 @@ final class TestImportCoordinates extends MslsUnitTestCase {
 		$this->assertEquals( 'pagesSlug', $test->get_importer_for( 'pagesType' ) );
 	}
 
-	public function testSetImporterFor(): void {
-		$test = $this->ImportCoordinatesFactory();
+	#[Test]
+	public function get_importer_for_gives_the_importer_set_before(): void {
+		$test = $this->importCoordinates();
 
 		$test->set_importer_for( 'postsType', 'postsSlug' );
 

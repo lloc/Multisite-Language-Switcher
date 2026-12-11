@@ -6,6 +6,7 @@ use lloc\Msls\ContentImport\AttachmentPathFinder;
 use lloc\MslsTests\MslsUnitTestCase;
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestAttachmentPathFinder extends MslsUnitTestCase {
 
@@ -15,7 +16,7 @@ final class TestAttachmentPathFinder extends MslsUnitTestCase {
 	 *
 	 * @return array<string, array{array<int, array<string, string>>, string, mixed, array<int, array<string, string>>, array<string, int>|null, int, int, int, object|null}>
 	 */
-	public static function filter_srcset_provider(): array {
+	public static function srcsetCases(): array {
 		$image_src     = 'http://example.com/image.jpg';
 		$sized_src     = 'http://example.com/image-300x300.jpg';
 		$msls_imported = array(
@@ -28,7 +29,7 @@ final class TestAttachmentPathFinder extends MslsUnitTestCase {
 			'attachment id zero'                => array( array(), $image_src, 0, array(), null, 0, 0, 0, null ),
 			'attachment id empty string'        => array( array(), $image_src, '', array(), null, 0, 0, 0, null ),
 			'attachment id null'                => array( array(), $image_src, null, array(), null, 0, 0, 0, null ),
-			'no import meta'                    => array( array(), $image_src, 1, array(), null, 1, 1, 0, null ),
+			'no import meta'                    => array( array(), $image_src, 1, array(), '', 1, 0, 0, null ),
 			'import meta without blog and post' => array( array(), $image_src, 1, array(), array( 'random' => 'item' ), 1, 1, 0, null ),
 			'source post gone'                  => array( array( array( 'url' => $image_src ) ), $image_src, 1, array( array( 'url' => $image_src ) ), $msls_imported, 1, 0, 1, null ),
 			'source url rewritten to itself'    => array( array( array( 'url' => $image_src ) ), $image_src, 1, array( array( 'url' => $image_src ) ), $msls_imported, 1, 0, 1, $source_post ),
@@ -36,8 +37,9 @@ final class TestAttachmentPathFinder extends MslsUnitTestCase {
 		);
 	}
 
-	#[DataProvider( 'filter_srcset_provider' )]
-	public function test_filter_srcset( $source, $imageSrc, $attachmentId, $expected, $msls_imported = null, $times_gpm = 0, $time_dpm = 0, $times_gbp = 0, $blog_post = null ) {
+	#[Test]
+	#[DataProvider( 'srcsetCases' )]
+	public function filter_srcset_gives_the_expected_sources( $source, $imageSrc, $attachmentId, $expected, $msls_imported = null, $times_gpm = 0, $time_dpm = 0, $times_gbp = 0, $blog_post = null ) {
 		Functions\expect( 'get_post_meta' )->times( $times_gpm )->andReturn( $msls_imported );
 		Functions\expect( 'delete_post_meta' )->times( $time_dpm );
 		Functions\expect( 'get_blog_post' )->times( $times_gbp )->andReturn( $blog_post );
@@ -50,7 +52,7 @@ final class TestAttachmentPathFinder extends MslsUnitTestCase {
 	/**
 	 * @return array<string, array{string, object, int}>
 	 */
-	public static function filter_attachment_url_provider(): array {
+	public static function attachmentUrlCases(): array {
 		$generic_obj = (object) array( 'guid' => 'http://example.com/image.jpg' );
 
 		$post_mock       = \Mockery::mock( '\WP_Post' );
@@ -63,8 +65,9 @@ final class TestAttachmentPathFinder extends MslsUnitTestCase {
 		);
 	}
 
-	#[DataProvider( 'filter_attachment_url_provider' )]
-	public function test_filter_attachment_url( string $image_src, $source_post, int $attachment_id ): void {
+	#[Test]
+	#[DataProvider( 'attachmentUrlCases' )]
+	public function filter_attachment_url_gives_the_source_guid( string $image_src, $source_post, int $attachment_id ): void {
 		$msls_imported = array(
 			'blog' => 1,
 			'post' => 1,

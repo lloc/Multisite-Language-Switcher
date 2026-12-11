@@ -59,7 +59,14 @@ class ShallowDuplicating extends BaseImporter {
 			return $data;
 		}
 
-		$msls_terms = array_map( array( Term::class, 'create' ), wp_list_pluck( $source_terms, 'term_id' ) );
+		$msls_terms  = array_map( array( Term::class, 'create' ), wp_list_pluck( $source_terms, 'term_id' ) );
+		$source_meta = array();
+		foreach ( $source_terms as $term ) {
+			$meta                          = get_term_meta( $term->term_id );
+			$source_meta[ $term->term_id ] = is_array( $meta ) ? $meta : array();
+		}
+
+		restore_current_blog();
 
 		switch_to_blog( $this->import_coordinates->dest_blog_id );
 
@@ -69,7 +76,7 @@ class ShallowDuplicating extends BaseImporter {
 			$dest_term_id = $msls_term->{$dest_lang};
 
 			if ( null === $dest_term_id ) {
-				$dest_term_id = $this->create_local_term( $term, $msls_term, $dest_lang );
+				$dest_term_id = $this->create_local_term( $term, $msls_term, $dest_lang, $source_meta[ $term->term_id ] );
 			}
 
 			if ( ! is_int( $dest_term_id ) ) {
@@ -80,7 +87,7 @@ class ShallowDuplicating extends BaseImporter {
 
 			if ( is_array( $added ) && ! count( array_filter( $added ) ) ) {
 				// While we think the term translation exists it might not, let's create it.
-				$dest_term_id = $this->create_local_term( $term, $msls_term, $dest_lang );
+				$dest_term_id = $this->create_local_term( $term, $msls_term, $dest_lang, $source_meta[ $term->term_id ] );
 
 				if ( ! is_int( $dest_term_id ) ) {
 					continue;
@@ -103,15 +110,14 @@ class ShallowDuplicating extends BaseImporter {
 	}
 
 	/**
-	 * @param \WP_Term            $term
-	 * @param OptionsTaxInterface $msls_term
-	 * @param string              $dest_lang
+	 * @param \WP_Term               $term
+	 * @param OptionsTaxInterface    $msls_term
+	 * @param string                 $dest_lang
+	 * @param array<string, mixed[]> $meta
 	 *
 	 * @return bool|int
 	 */
-	protected function create_local_term( \WP_Term $term, OptionsTaxInterface $msls_term, $dest_lang ) {
-		$meta         = get_term_meta( $term->term_id );
-		$meta         = is_array( $meta ) ? $meta : array();
+	protected function create_local_term( \WP_Term $term, OptionsTaxInterface $msls_term, $dest_lang, array $meta = array() ) {
 		$dest_term_id = wp_create_term( $term->name, $term->taxonomy );
 
 		if ( $dest_term_id instanceof \WP_Error ) {
@@ -125,8 +131,10 @@ class ShallowDuplicating extends BaseImporter {
 		$this->logger->log_success( "term/created/{$term->taxonomy}", array( $term->name => $term->term_id ) );
 		$meta = $this->filter_term_meta( $meta, $term );
 		if ( ! empty( $meta ) ) {
-			foreach ( $meta as $key => $value ) {
-				add_term_meta( $dest_term_id, $key, $value );
+			foreach ( $meta as $key => $values ) {
+				foreach ( $values as $value ) {
+					add_term_meta( $dest_term_id, $key, maybe_unserialize( $value ) );
+				}
 			}
 		}
 

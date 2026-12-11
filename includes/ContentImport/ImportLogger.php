@@ -115,20 +115,12 @@ class ImportLogger {
 	 * @return array<string, mixed>
 	 */
 	protected function build_nested_array( $path, $what = '' ): array {
-		$json = '{"'
-				. implode( '":{"', $path )
-				. '":' . wp_json_encode( $what )
-				. implode(
-					'',
-					array_fill(
-						0,
-						count( $path ),
-						'}'
-					)
-				);
-		$data = json_decode( $json, true );
+		$data = $what;
+		foreach ( array_reverse( $path ) as $key ) {
+			$data = array( $key => $data );
+		}
 
-		return $data;
+		return (array) $data;
 	}
 
 	/**

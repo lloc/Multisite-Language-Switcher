@@ -65,7 +65,6 @@ class Relations {
 	public function create(): void {
 		$this->create_source_to_local();
 		$this->create_local_to_source();
-		restore_current_blog();
 	}
 
 	protected function create_source_to_local(): void {
@@ -79,6 +78,8 @@ class Relations {
 
 			$this->local_options[ $source_id ] = array( $option, $id );
 		}
+
+		restore_current_blog();
 	}
 
 	protected function create_local_to_source(): void {
@@ -116,6 +117,8 @@ class Relations {
 				$local_option->save( array( $this->import_coordinates->source_lang => $source_id ) );
 			}
 		}
+
+		restore_current_blog();
 	}
 
 	/**

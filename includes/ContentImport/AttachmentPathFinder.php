@@ -51,6 +51,9 @@ class AttachmentPathFinder extends Instance {
 		}
 
 		$msls_imported = get_post_meta( $attachment_id, self::LINKED, true );
+		if ( empty( $msls_imported ) ) {
+			return false;
+		}
 
 		if ( ! (
 			is_array( $msls_imported )

@@ -115,6 +115,8 @@ class AdminNoticeLogger extends Instance implements LogWriter {
 		switch_to_blog( $this->import_coordinates->dest_blog_id );
 
 		set_transient( $this->transient, $html, HOUR_IN_SECONDS );
+
+		restore_current_blog();
 	}
 
 	/**
