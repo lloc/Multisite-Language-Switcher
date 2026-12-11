@@ -127,6 +127,7 @@ final class TestPlugin extends MslsUnitTestCase {
 		global $wpdb;
 		$wpdb = \Mockery::mock( '\wpdb' );
 		$wpdb->shouldReceive( 'prepare' )->andReturn( '' );
+		$wpdb->shouldReceive( 'esc_like' )->andReturnArg( 0 );
 		$wpdb->shouldReceive( 'query' )->andReturn( true );
 
 		Plugin::cleanup();

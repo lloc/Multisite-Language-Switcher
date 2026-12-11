@@ -53,6 +53,7 @@ final class TestCustomFilter extends MslsUnitTestCase {
 
 		$wpdb = \Mockery::mock( '\wpdb' );
 		$wpdb->shouldReceive( 'prepare' )->once();
+		$wpdb->shouldReceive( 'esc_like' )->andReturnArg( 0 );
 
 		$query = \Mockery::mock( '\WP_Query' );
 
