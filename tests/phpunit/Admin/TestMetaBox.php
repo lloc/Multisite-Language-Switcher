@@ -47,7 +47,7 @@ final class TestMetaBox extends MslsUnitTestCase {
 
 		Actions\expectAdded( 'add_meta_boxes' )->once();
 		Actions\expectAdded( 'save_post' )->once();
-		Actions\expectAdded( 'trashed_post' )->once();
+		Actions\expectAdded( 'trashed_post' )->never();
 
 		$this->expectNotToPerformAssertions();
 		MetaBox::init();

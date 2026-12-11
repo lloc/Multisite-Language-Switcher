@@ -41,7 +41,7 @@ final class TestCustomColumnTaxonomy extends MslsUnitTestCase {
 
 		Filters\expectAdded( 'manage_edit-post_tag_columns' )->once();
 		Actions\expectAdded( 'manage_post_tag_custom_column' )->once();
-		Actions\expectAdded( 'delete_post_tag' )->once();
+		Actions\expectAdded( 'delete_post_tag' )->never();
 
 		$this->expectNotToPerformAssertions();
 

@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use lloc\Msls\Options\Tax\Tax;
+use lloc\Msls\Options\Unlinker;
 
 /**
  * Handling of existing/not existing translations in the backend
@@ -26,7 +27,6 @@ final class CustomColumnTaxonomy extends CustomColumn {
 		if ( ! empty( $taxonomy ) ) {
 			add_filter( "manage_edit-{$taxonomy}_columns", array( $this, 'th' ) );
 			add_action( "manage_{$taxonomy}_custom_column", array( $this, 'column_default' ), - 100, 3 );
-			add_action( "delete_{$taxonomy}", array( $this, 'delete' ) );
 		}
 	}
 
@@ -40,11 +40,13 @@ final class CustomColumnTaxonomy extends CustomColumn {
 	}
 
 	/**
+	 * Removes a deleted term from the links of its translations
+	 *
 	 * @codeCoverageIgnore
 	 *
 	 * @param int $object_id
 	 */
 	public function delete( $object_id ): void {
-		$this->save( $object_id, Tax::class );
+		( new Unlinker( $this->collection ) )->unlink( (int) $object_id, Tax::class );
 	}
 }

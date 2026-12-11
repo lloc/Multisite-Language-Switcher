@@ -67,7 +67,7 @@ final class TestCustomColumn extends MslsUnitTestCase {
 
 		Filters\expectAdded( 'manage_post_posts_columns' )->once();
 		Actions\expectAdded( 'manage_post_posts_custom_column' )->once();
-		Actions\expectAdded( 'trashed_post' )->once();
+		Actions\expectAdded( 'trashed_post' )->never();
 
 		$this->expectNotToPerformAssertions();
 
