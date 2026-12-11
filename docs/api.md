@@ -44,9 +44,9 @@ your own escaping/filtering. The optional argument behaves the same as for
 ### msls_get_permalink
 
 Returns the URL of the translation of the current post (or term, or archive)
-in the language identified by the given locale. If no translation exists, the
-optional `$preset` string is returned instead, typically an empty string or
-a fallback URL. Useful when you need to render your own switcher markup or
+in the language identified by the given locale. If no translation exists, or
+the linked translation is not published, the optional `$preset` string is
+returned instead, typically an empty string or a fallback URL. Useful when you need to render your own switcher markup or
 build a single direct link to a specific language.
 
 ### msls_get_flag_url

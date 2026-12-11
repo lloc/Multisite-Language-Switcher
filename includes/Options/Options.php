@@ -237,6 +237,23 @@ class Options extends GetSet implements OptionsInterface {
 	}
 
 	public function get_permalink( string $language ): string {
+		$postlink = $this->get_translation_permalink( $language );
+
+		return '' !== $postlink ? $postlink : home_url( '/' );
+	}
+
+	/**
+	 * Gets the permalink of the translation without falling back to the home page
+	 *
+	 * Empty when there is nothing to link to, for example when the
+	 * translation is not published. An alternate link must leave such a
+	 * language out instead of pointing to the home page of its blog.
+	 *
+	 * @param string $language
+	 *
+	 * @return string
+	 */
+	public function get_translation_permalink( string $language ): string {
 		/**
 		 * Filters the url by language
 		 *
@@ -245,13 +262,11 @@ class Options extends GetSet implements OptionsInterface {
 		 *
 		 * @since 0.9.8
 		 */
-		$postlink = (string) apply_filters(
+		return (string) apply_filters(
 			'msls_options_get_permalink',
 			$this->get_postlink( $language ),
 			$language
 		);
-
-		return '' !== $postlink ? $postlink : home_url( '/' );
 	}
 
 	/**

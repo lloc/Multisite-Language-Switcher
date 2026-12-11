@@ -23,6 +23,7 @@ use lloc\Msls\Frontend\ContentFilter;
 use lloc\Msls\Frontend\ShortCode;
 use lloc\Msls\Frontend\Widget;
 use lloc\Msls\Options\Options;
+use lloc\Msls\Options\Unlinker;
 use lloc\Msls\Request\Fields;
 use lloc\Msls\RestApi\Request;
 use lloc\Msls\RestApi\RestApi;
@@ -67,6 +68,7 @@ class Plugin {
 			add_action( 'init', array( Block::class, 'init' ) );
 			add_action( 'init', array( ShortCode::class, 'init' ) );
 			add_action( 'init', array( ContentFilter::class, 'init' ) );
+			add_action( 'init', array( Unlinker::class, 'init' ) );
 			add_action( 'widgets_init', array( Widget::class, 'init' ) );
 			add_action( 'wp_head', array( __CLASS__, 'print_alternate_links' ) );
 

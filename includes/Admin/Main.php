@@ -9,6 +9,7 @@ use lloc\Msls\Component\Component;
 use lloc\Msls\Data\LanguageArray;
 use lloc\Msls\Options\Options;
 use lloc\Msls\Options\Post\Post;
+use lloc\Msls\Options\Unlinker;
 use lloc\Msls\Request\Fields;
 use lloc\Msls\RestApi\Request;
 
@@ -135,14 +136,17 @@ class Main {
 	}
 
 	/**
-	 * Delete
+	 * Removes a deleted post from the links of its translations
+	 *
+	 * Kept for code that calls it directly: the plugin itself unlinks
+	 * through `Unlinker`, on every deletion.
 	 *
 	 * @param int $object_id
 	 *
 	 * @codeCoverageIgnore
 	 */
 	public function delete( $object_id ): void {
-		$this->save( $object_id, Post::class );
+		( new Unlinker( $this->collection ) )->unlink( (int) $object_id, Post::class );
 	}
 
 	/**

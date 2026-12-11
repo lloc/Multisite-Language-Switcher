@@ -35,7 +35,6 @@ class CustomColumn extends Main {
 		if ( ! empty( $post_type ) ) {
 			add_filter( "manage_{$post_type}_posts_columns", array( $this, 'th' ) );
 			add_action( "manage_{$post_type}_posts_custom_column", array( $this, 'td' ), 10, 2 );
-			add_action( 'trashed_post', array( $this, 'delete' ) );
 		}
 	}
 
