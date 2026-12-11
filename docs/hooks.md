@@ -153,7 +153,10 @@ that order.
 ### msls_options_get_permalink
 
 Filter on the permalink produced for a specific language by the lower-level
-`Options::get_permalink()` flow. This fires before `msls_get_postlink` and is
+`Options::get_permalink()` flow, and by `Options::get_translation_permalink()`,
+which the alternate links use. An empty return value means there is no
+translation to link to: `get_permalink()` then falls back to the home page of
+the blog, the alternate links leave the language out. This fires before `msls_get_postlink` and is
 the right hook when you need to influence the URL for query archives or
 taxonomy pages in particular, rather than every kind of object.
 
@@ -341,7 +344,8 @@ all you want is a different limit.
 Filter on the permalink resolved from a `Blog` object for the current
 translatable context (post, term, or archive). Use it to override the
 translation URL on a per-blog basis after MSLS has decided which translated
-object to link to.
+object to link to. It does not run for a linked translation that is not
+published: that language gets no URL, so the alternate links leave it out.
 
 ### wp_admin_bar_show_site_icons
 
