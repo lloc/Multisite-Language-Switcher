@@ -111,8 +111,11 @@ it, so activate it once per fresh **development** environment with the command a
 
 ## CI
 
-GitHub Actions workflows:
+All of CI lives in one workflow, `pipeline.yml`, so GitHub draws the whole flow as one graph
+(`needs:` only links jobs inside a single workflow run). It runs on pull requests, pushes to
+`master`, tags and `workflow_dispatch`; `if:` conditions pick the stage-specific jobs:
 
+<<<<<<< Updated upstream
 - `test.yml` — PHPUnit, PHPStan and PHPCS (WordPress Coding Standards and PHP 7.4 compatibility)
   on pull requests and pushes to `master` (plus Codecov upload on `master`); `unit-tests` is a
   required check, so it must run on `pull_request` or fork PRs can never merge. PHPUnit runs as
@@ -122,24 +125,42 @@ GitHub Actions workflows:
   pushes to `master`; visual specs and the `live` project are not run in CI
 - `plugin-check.yml` — WordPress.org Plugin Check on pull requests and `master`
 - `deploy.yml` — WordPress.org deploy on tags
+=======
+1. **CI** (every run)
+   - `unit-tests`, `static-analysis` (PHPStan, WordPress Coding Standards, PHP 7.4
+     compatibility), `php74-compat`
+   - then `plugin-check` (WordPress.org Plugin Check) and `e2e` (the Playwright `local`
+     project; visual specs and the `live` project are not run in CI)
+2. **Master** (pushes to `master`)
+   - `code-coverages` after `unit-tests`: Codecov upload
+   - `build-branch` (also on `workflow_dispatch`) after `plugin-check` and `e2e`:
+     force-pushes the built plugin to the `build` branch
+   - `assets-update` after `plugin-check` and `e2e`: readme and assets to WordPress.org trunk
+3. **Release** (tags)
+   - `deploy` after `plugin-check` and `e2e`: WordPress.org deploy
+>>>>>>> Stashed changes
 
-`plugin-check.yml` and `deploy.yml` share the composite action `.github/actions/build-plugin`:
+The branch protection on `master` requires the checks `unit-tests` and `test`. `test` is the
+display name of the `plugin-check` job; renaming either job breaks merging until the protection
+is updated. `unit-tests` must run on `pull_request` or fork PRs can never merge.
+
+The `plugin-check`, `build-branch` and `deploy` jobs share the composite action `.github/actions/build-plugin`:
 it runs `composer run-script build` and verifies the `multisite-language-switcher/` distribution
 (required files present, no dev files or require-dev packages shipped). Change the build there,
 not in the workflows. `composer build` leaves the distribution in `multisite-language-switcher/`
 (`bin/git-release.sh` rsyncs the repository through `.distignore`); the `composer update` that
 follows only restores require-dev packages in the working tree, never in the build directory.
 
-`deploy.yml` passes that directory to the 10up deploy action as `BUILD_DIR`. Without it the
+`deploy` passes that directory to the 10up deploy action as `BUILD_DIR`. Without it the
 action rsyncs the whole workspace through `.distignore`, which cannot exclude `vendor/`, so the
 require-dev packages restored by `composer build` end up in SVN. That broke the 3.0.0 release.
 
-`e2e.yml` runs `composer install --no-dev` and `npm run build` before `wp-env start`: the
+`e2e` runs `composer install --no-dev` and `npm run build` before `wp-env start`: the
 bootstrap requires `vendor/autoload.php` and the Gutenberg block build is not committed, and
 wp-env loads the plugin straight from the mapped checkout. The Playwright global setup seeds the
 de/it subsites and the linked demo posts.
 
-The PHP 7.4 job in `test.yml` only lints syntax: `php -l` rejects PHP 8 grammar but not calls to
+The PHP 7.4 job only lints syntax: `php -l` rejects PHP 8 grammar but not calls to
 PHP 8 functions, and `includes/` relies on WordPress polyfilling `str_starts_with()`.
 
 Run the same checks locally before pushing: `composer qa` (PHPCompatibility, PHPStan, PHPUnit)
