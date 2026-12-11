@@ -6,16 +6,15 @@ use Brain\Monkey\Functions;
 use lloc\Msls\ContentImport\ImportCoordinates;
 use lloc\Msls\ContentImport\Importers\PostMeta\Duplicating;
 use lloc\MslsTests\MslsUnitTestCase;
-
-use function Brain\Monkey\Functions;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestDuplicating extends MslsUnitTestCase {
 
-	public function testImport(): void {
-		Functions\expect( 'switch_to_blog' )->twice();
+	#[Test]
+	public function import_copies_the_meta_and_restores_the_current_blog(): void {
+		$this->track_blog_switches();
 		Functions\expect( 'get_post_custom' )->once()->andReturn( array( 88 => array( 'foo' => 'bar' ) ) );
 		Functions\expect( 'wp_cache_delete' )->once();
-		Functions\expect( 'restore_current_blog' )->once();
 		Functions\expect( 'delete_post_meta' )->once();
 		Functions\expect( 'maybe_unserialize' )->once()->andReturnFirstArg();
 		Functions\expect( 'add_post_meta' )->once();
@@ -27,5 +26,6 @@ final class TestDuplicating extends MslsUnitTestCase {
 		$coordinates->dest_post_id   = 13;
 
 		$this->assertEquals( array(), ( new Duplicating( $coordinates ) )->import( array() ) );
+		$this->assert_blog_switches_balanced();
 	}
 }

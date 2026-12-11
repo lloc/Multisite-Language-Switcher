@@ -58,7 +58,7 @@ abstract class ImportersBaseFactory extends Instance implements ImportersFactory
 		 */
 		$map = apply_filters( "msls_content_import_{$type}_importers_map", $this->importers_map, $import_coordinates );
 
-		$first = count( $map ) > 0 ? reset( $map ) : null;
+		$first = array_key_first( $map );
 		$slug  = $import_coordinates->get_importer_for( $type );
 
 		if ( is_null( $slug ) ) {

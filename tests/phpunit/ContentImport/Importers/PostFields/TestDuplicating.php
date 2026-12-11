@@ -6,10 +6,12 @@ use Brain\Monkey\Functions;
 use lloc\Msls\ContentImport\ImportCoordinates;
 use lloc\Msls\ContentImport\Importers\PostFields\Duplicating;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestDuplicating extends MslsUnitTestCase {
 
-	public function testImport(): void {
+	#[Test]
+	public function import_copies_the_source_post_fields(): void {
 		Functions\expect( 'wp_insert_post' )->once();
 
 		$post                        = \Mockery::mock( \WP_Post::class );
@@ -32,7 +34,8 @@ final class TestDuplicating extends MslsUnitTestCase {
 		$this->assertEquals( $result, ( new Duplicating( $coordinates ) )->import( array() ) );
 	}
 
-	public function testFilterFields(): void {
+	#[Test]
+	public function filter_fields_lists_the_copied_fields(): void {
 		$coordinates = \Mockery::mock( ImportCoordinates::class );
 
 		$test = new Duplicating( $coordinates );

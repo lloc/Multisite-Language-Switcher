@@ -45,6 +45,7 @@ abstract class Component {
 			'value'    => true,
 			'size'     => true,
 			'readonly' => true,
+			'checked'  => true,
 		),
 	);
 

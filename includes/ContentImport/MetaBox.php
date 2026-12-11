@@ -15,7 +15,7 @@ use lloc\Msls\RestApi\Request;
 class MetaBox extends Instance {
 
 	/**
-	 * @var array<string, mixed>
+	 * @var array<int, array<string, string>>
 	 */
 	protected array $data = array();
 
@@ -66,18 +66,18 @@ class MetaBox extends Instance {
 				$label = sprintf( $label_template, $label );
 
 				if ( null === $id && $has_input && $input_lang === $language ) {
-					$id   = $input_id;
-					$blog = $blogs->get_blog_id( $language );
+					$id = $input_id;
 				}
 
 				if ( null !== $id ) {
-					$this->data = array(
+					$data         = array(
 						'msls_import' => "{$blog}|{$id}",
 					);
+					$this->data[] = $data;
 
 					$output .= sprintf(
 						'<a class="button button-primary thickbox" href="%s" title="%s">%s</a>',
-						$this->inline_thickbox_url( $this->data ),
+						$this->inline_thickbox_url( $data ),
 						$label,
 						$label
 					);
@@ -119,8 +119,9 @@ class MetaBox extends Instance {
 	}
 
 	public function print_modal_html(): void {
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $this->inline_thickbox_html( true, $this->data );
+		foreach ( $this->data as $data ) {
+			$this->inline_thickbox_html( true, $data );
+		}
 	}
 
 	/**

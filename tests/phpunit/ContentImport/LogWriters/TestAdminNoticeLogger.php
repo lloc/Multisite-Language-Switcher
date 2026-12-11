@@ -6,17 +6,20 @@ use Brain\Monkey\Functions;
 use lloc\Msls\ContentImport\ImportCoordinates;
 use lloc\Msls\ContentImport\LogWriters\AdminNoticeLogger;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestAdminNoticeLogger extends MslsUnitTestCase {
 
-	public function testGetTransient(): void {
+	#[Test]
+	public function get_transient_gives_the_transient_name(): void {
 		$test = new AdminNoticeLogger();
 
 		$this->assertEquals( 'msls_last_import_log', $test->get_transient() );
 	}
 
-	public function testWrite(): void {
-		Functions\expect( 'switch_to_blog' )->once();
+	#[Test]
+	public function write_restores_the_current_blog(): void {
+		$this->track_blog_switches();
 		Functions\expect( 'set_transient' )->once();
 
 		$coordinates                 = \Mockery::mock( ImportCoordinates::class );
@@ -32,6 +35,6 @@ final class TestAdminNoticeLogger extends MslsUnitTestCase {
 		$data = array( 'info', array( 'foo' ) );
 		$test->write( $data );
 
-		$this->expectNotToPerformAssertions();
+		$this->assert_blog_switches_balanced();
 	}
 }

@@ -52,11 +52,13 @@ class Linking extends BaseImporter {
 
 		if ( false === $source_post_thumbnail_meta ) {
 			$this->logger->log_success( 'post-thumbnail/missing-meta', $source_post_thumbnail_id );
+			restore_current_blog();
 
 			return $data;
 		}
 
 		$source_upload_dir = wp_upload_dir();
+		restore_current_blog();
 
 		switch_to_blog( $this->import_coordinates->dest_blog_id );
 
@@ -131,14 +133,14 @@ class Linking extends BaseImporter {
 					'post' => $source_post_thumbnail_id,
 				)
 			);
+		}
 
-			$dest_post_thumbnail_set = set_post_thumbnail( $dest_post_id, $dest_post_thumbnail_id );
+		$dest_post_thumbnail_set = set_post_thumbnail( $dest_post_id, $dest_post_thumbnail_id );
 
-			if ( $dest_post_thumbnail_set || $found ) {
-				$this->logger->log_success( 'post-thumbnail/set', $dest_post_thumbnail_id );
-			} else {
-				$this->logger->log_error( 'post-thumbnail/set', $dest_post_thumbnail_id );
-			}
+		if ( $dest_post_thumbnail_set || $found ) {
+			$this->logger->log_success( 'post-thumbnail/set', $dest_post_thumbnail_id );
+		} else {
+			$this->logger->log_error( 'post-thumbnail/set', $dest_post_thumbnail_id );
 		}
 
 		restore_current_blog();

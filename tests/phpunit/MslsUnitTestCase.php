@@ -32,6 +32,31 @@ class MslsUnitTestCase extends TestCase {
 		Functions\when( 'wp_cache_get_last_changed' )->justReturn( '1' );
 	}
 
+	protected int $blog_switch_depth = 0;
+
+	protected function track_blog_switches(): void {
+		$this->blog_switch_depth = 0;
+
+		Functions\when( 'switch_to_blog' )->alias(
+			function (): bool {
+				++$this->blog_switch_depth;
+
+				return true;
+			}
+		);
+		Functions\when( 'restore_current_blog' )->alias(
+			function (): bool {
+				--$this->blog_switch_depth;
+
+				return true;
+			}
+		);
+	}
+
+	protected function assert_blog_switches_balanced(): void {
+		$this->assertSame( 0, $this->blog_switch_depth, 'Every switch_to_blog() needs a restore_current_blog().' );
+	}
+
 	protected function tearDown(): void {
 		Registry::clear();
 
