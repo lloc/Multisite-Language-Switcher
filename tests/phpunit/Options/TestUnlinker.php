@@ -31,6 +31,12 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->blog_id = 1;
 		$this->stack   = array();
 
+		Functions\when( 'wp_is_post_revision' )->justReturn( false );
+		Functions\when( 'get_current_blog_id' )->alias(
+			function (): int {
+				return $this->blog_id;
+			}
+		);
 		Functions\when( 'switch_to_blog' )->alias(
 			function ( $blog_id ): bool {
 				$this->stack[] = $this->blog_id;
@@ -75,14 +81,23 @@ final class TestUnlinker extends MslsUnitTestCase {
 		return $blog;
 	}
 
+	/**
+	 * The request is served by blog 1 (en_US), like the collection of a real request.
+	 */
 	private function unlinker(): Unlinker {
+		$blogs = array(
+			1 => $this->blog( 1, 'en_US' ),
+			2 => $this->blog( 2, 'de_DE' ),
+			3 => $this->blog( 3, 'fr_FR' ),
+		);
+
 		$collection = \Mockery::mock( Collection::class );
-		$collection->shouldReceive( 'get_current_blog' )->andReturn( $this->blog( 1, 'en_US' ) );
-		$collection->shouldReceive( 'get' )->andReturn(
-			array(
-				2 => $this->blog( 2, 'de_DE' ),
-				3 => $this->blog( 3, 'fr_FR' ),
-			)
+		$collection->shouldReceive( 'get_current_blog' )->andReturn( $blogs[1] );
+		$collection->shouldReceive( 'get_objects' )->andReturn( $blogs );
+		$collection->shouldReceive( 'get_object' )->andReturnUsing(
+			function ( int $blog_id ) use ( $blogs ): ?Blog {
+				return $blogs[ $blog_id ] ?? null;
+			}
 		);
 
 		return new Unlinker( $collection );
@@ -168,6 +183,46 @@ final class TestUnlinker extends MslsUnitTestCase {
 		);
 	}
 
+	public function test_delete_post_while_switched_to_another_blog(): void {
+		$this->db = array(
+			1 => array(
+				'msls_20' => array( 'de_DE' => 7 ),
+				'msls_10' => array(
+					'de_DE' => 20,
+					'fr_FR' => 30,
+				),
+			),
+			2 => array(
+				'msls_20' => array(
+					'en_US' => 10,
+					'fr_FR' => 30,
+				),
+			),
+			3 => array(
+				'msls_30' => array(
+					'en_US' => 10,
+					'de_DE' => 20,
+				),
+			),
+		);
+
+		switch_to_blog( 2 );
+		$this->unlinker()->delete_post( 20 );
+
+		$this->assertSame(
+			array(
+				1 => array(
+					'msls_20' => array( 'de_DE' => 7 ),
+					'msls_10' => array( 'fr_FR' => 30 ),
+				),
+				2 => array(),
+				3 => array( 'msls_30' => array( 'en_US' => 10 ) ),
+			),
+			$this->db
+		);
+		$this->assertSame( 2, $this->blog_id );
+	}
+
 	public function test_delete_post_without_translations(): void {
 		Functions\expect( 'switch_to_blog' )->never();
 
@@ -199,13 +254,17 @@ final class TestUnlinker extends MslsUnitTestCase {
 	}
 
 	public function test_unlink_without_current_blog(): void {
+		$this->db = array(
+			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
+			2 => array( 'msls_20' => array( 'en_US' => 10 ) ),
+		);
+		$before   = $this->db;
+
 		$collection = \Mockery::mock( Collection::class );
-		$collection->shouldReceive( 'get_current_blog' )->andReturn( null );
-
-		Functions\expect( 'get_option' )->never();
-
-		$this->expectNotToPerformAssertions();
+		$collection->shouldReceive( 'get_object' )->andReturn( null );
 
 		( new Unlinker( $collection ) )->delete_post( 10 );
+
+		$this->assertSame( $before, $this->db );
 	}
 }

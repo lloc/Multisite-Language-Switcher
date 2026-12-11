@@ -58,13 +58,20 @@ final class Unlinker {
 	 * The translations stay linked to each other. No capability is checked:
 	 * the object is gone, and the empty-trash cron event runs without a user.
 	 *
+	 * The object belongs to the blog WordPress is switched to, which is not
+	 * always the blog that serves the request, so the language comes from
+	 * get_current_blog_id() and not from the current blog of the collection.
+	 *
 	 * @param int    $object_id
 	 * @param string $class_name
 	 *
 	 * @phpstan-param class-string<Options> $class_name
 	 */
 	public function unlink( int $object_id, string $class_name ): void {
-		$current_blog = $this->collection->get_current_blog();
+		$collection = $this->collection;
+		$blog_id    = get_current_blog_id();
+
+		$current_blog = $collection->get_object( $blog_id );
 		if ( is_null( $current_blog ) ) {
 			return;
 		}
@@ -77,7 +84,11 @@ final class Unlinker {
 
 		$language = $current_blog->get_language();
 
-		foreach ( $this->collection->get() as $blog ) {
+		foreach ( $collection->get_objects() as $blog ) {
+			if ( (int) $blog->userblog_id === $blog_id ) {
+				continue;
+			}
+
 			$sibling_id = (int) ( $links[ $blog->get_language() ] ?? 0 );
 			if ( 0 === $sibling_id ) {
 				continue;
