@@ -11,6 +11,7 @@ namespace lloc\Msls\Db;
  * @method mixed[] get_results( string $sql )
  * @method string prepare( string $sql, mixed $a, $b = '', $c = '' )
  * @method mixed query( string $sql )
+ * @method string esc_like( string $text )
  * @property string $posts
  * @property string $options
  * @property string $blogs
@@ -97,13 +98,32 @@ class SqlCacher {
 			return $this->invoke( $method, $args );
 		}
 
-		$result = wp_cache_get( $this->cache_key, self::CACHE_GROUP );
+		$key    = $this->cache_key . '_' . md5( serialize( $args ) ) . '_' . wp_cache_get_last_changed( self::CACHE_GROUP ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+		$result = wp_cache_get( $key, self::CACHE_GROUP );
 		if ( false === $result ) {
 			$result = $this->invoke( $method, $args );
-			wp_cache_set( $this->cache_key, $result, self::CACHE_GROUP, $this->expire );
+			wp_cache_set( $key, $result, self::CACHE_GROUP, $this->expire );
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Invalidates every cached query result of the current blog.
+	 */
+	public static function invalidate(): void {
+		wp_cache_delete( 'last_changed', self::CACHE_GROUP );
+	}
+
+	/**
+	 * Invalidates the cache when a translation option changes.
+	 *
+	 * @param string $option
+	 */
+	public static function invalidate_option( string $option ): void {
+		if ( str_starts_with( $option, 'msls_' ) ) {
+			self::invalidate();
+		}
 	}
 
 	/**

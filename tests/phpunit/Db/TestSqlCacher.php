@@ -41,4 +41,38 @@ final class TestSqlCacher extends MslsUnitTestCase {
 		$this->assertIsString( $sql );
 		$this->assertIsArray( $test->get_results( $sql ) );
 	}
+
+	public function test_cache_key_depends_on_query(): void {
+		$wpdb = \Mockery::mock( \WPDB::class );
+		$wpdb->shouldReceive( 'get_results' )->twice()->andReturn( array( 'de' ), array( 'it' ) );
+
+		$cache = array();
+		Functions\when( 'wp_cache_get' )->alias(
+			function ( $key ) use ( &$cache ) {
+				return $cache[ $key ] ?? false;
+			}
+		);
+		Functions\when( 'wp_cache_set' )->alias(
+			function ( $key, $value ) use ( &$cache ) {
+				$cache[ $key ] = $value;
+				return true;
+			}
+		);
+
+		$test = new SqlCacher( $wpdb, 'MslsSqlCacherTest' );
+
+		$this->assertSame( array( 'de' ), $test->get_results( 'de_DE' ) );
+		$this->assertSame( array( 'it' ), $test->get_results( 'it_IT' ) );
+		$this->assertSame( array( 'de' ), $test->get_results( 'de_DE' ) );
+	}
+
+	public function test_invalidate_option(): void {
+		$this->expectNotToPerformAssertions();
+
+		Functions\expect( 'wp_cache_delete' )->once()->with( 'last_changed', SqlCacher::CACHE_GROUP );
+
+		SqlCacher::invalidate_option( 'msls_42' );
+		SqlCacher::invalidate_option( 'msls' );
+		SqlCacher::invalidate_option( 'blogname' );
+	}
 }

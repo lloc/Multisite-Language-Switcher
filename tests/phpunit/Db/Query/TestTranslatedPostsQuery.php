@@ -31,7 +31,8 @@ final class TestTranslatedPostsQuery extends MslsUnitTestCase {
 		);
 
 		$sql_cache = \Mockery::mock( SqlCacher::class );
-		$sql_cache->shouldReceive( 'prepare' )->once();
+		$sql_cache->shouldReceive( 'esc_like' )->andReturnArg( 0 );
+		$sql_cache->shouldReceive( 'prepare' )->once()->with( \Mockery::any(), 'msls_%', 'msls_term_%', '%"de_DE"%' );
 		$sql_cache->shouldReceive( 'get_results' )->once()->andReturn( $result );
 
 		$this->assertEquals( array( '123', '42', '17' ), ( new TranslatedPostIdQuery( $sql_cache ) )( 'de_DE' ) );

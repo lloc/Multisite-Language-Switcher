@@ -74,6 +74,11 @@ class Plugin {
 
 			add_filter( 'msls_get_output', 'msls_output' );
 
+			add_action( 'added_option', array( SqlCacher::class, 'invalidate_option' ) );
+			add_action( 'updated_option', array( SqlCacher::class, 'invalidate_option' ) );
+			add_action( 'deleted_option', array( SqlCacher::class, 'invalidate_option' ) );
+			add_action( 'clean_post_cache', array( SqlCacher::class, 'invalidate' ), 10, 0 );
+
 			\lloc\Msls\ContentImport\Service::instance()->register();
 
 			if ( is_admin() ) {

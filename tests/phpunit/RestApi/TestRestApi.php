@@ -239,6 +239,7 @@ final class TestRestApi extends MslsUnitTestCase {
 		$wpdb          = \Mockery::mock( \WPDB::class );
 		$wpdb->options = 'wp_options';
 		$wpdb->shouldReceive( 'prepare' )->andReturn( '' );
+		$wpdb->shouldReceive( 'esc_like' )->andReturnArg( 0 );
 		$wpdb->shouldReceive( 'get_results' )->andReturn( array() );
 
 		Functions\when( 'wp_cache_get' )->justReturn( false );
