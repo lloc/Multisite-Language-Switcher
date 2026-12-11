@@ -90,7 +90,7 @@ final class Admin extends Main {
 	/**
 	 * Let's do this simple
 	 *
-	 * @return string
+	 * @return non-falsy-string
 	 */
 	public function get_menu_slug(): string {
 		return 'MslsAdmin';

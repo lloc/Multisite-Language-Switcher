@@ -32,6 +32,10 @@ class Duplicating extends BaseImporter {
 		$source_post_id = $this->import_coordinates->source_post_id;
 		$dest_post_id   = $this->import_coordinates->dest_post_id;
 
+		if ( $dest_post_id < 1 ) {
+			return $data;
+		}
+
 		switch_to_blog( $source_blog_id );
 		$source_meta = get_post_custom( $source_post_id );
 		$source_meta = is_array( $source_meta ) ? $source_meta : array();

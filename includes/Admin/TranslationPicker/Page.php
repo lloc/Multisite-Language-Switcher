@@ -261,6 +261,8 @@ class Page {
 	 * multiple parents.
 	 *
 	 * @param string $post_type Post type for which to generate the page slug.
+	 *
+	 * @return non-falsy-string
 	 */
 	public static function page_slug( string $post_type ): string {
 		return self::BASE_SLUG . '-' . $post_type;

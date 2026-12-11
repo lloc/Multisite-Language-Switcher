@@ -46,7 +46,7 @@ class AttachmentPathFinder extends Instance {
 	 * @return array<string, mixed>|false
 	 */
 	protected function has_import_data( $attachment_id ) {
-		if ( empty( $attachment_id ) ) {
+		if ( $attachment_id < 1 ) {
 			return false;
 		}
 
@@ -73,7 +73,7 @@ class AttachmentPathFinder extends Instance {
 	 */
 	public function filter_attachment_url( $url, $attachment_id ) {
 		$msls_imported = $this->has_import_data( $attachment_id );
-		if ( ! $msls_imported ) {
+		if ( ! $msls_imported || $attachment_id < 1 ) {
 			return $url;
 		}
 
@@ -87,7 +87,7 @@ class AttachmentPathFinder extends Instance {
 	}
 
 	/**
-	 * @param int                  $attachment_id
+	 * @param positive-int         $attachment_id
 	 * @param array<string, mixed> $msls_imported
 	 *
 	 * @return \WP_Post|false
