@@ -159,7 +159,7 @@ Only `specs/live/` is portable. The rest is wired to localhost by construction:
 
 ### Not part of CI
 
-`.github/workflows/e2e.yml` only ever runs `npm run playwright:local`. The live suite
+`.github/workflows/pipeline.yml` only ever runs `npm run playwright:local`. The live suite
 depends on an external host and on that host's content, so a msls.co outage or an edit to
 `/testpage` would turn unrelated pull requests red. Run it manually when you want to
 verify a release against the real site.

@@ -1,0 +1,224 @@
+name: Pipeline
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+    tags:
+      - "*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  # CI: pull requests, master, tags
+  phpunit:
+    name: PHPUnit (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.4', '8.5', '8.6' ]
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+      - name: Setup PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+      - name: Composer dependencies
+        run: composer install --prefer-dist --no-progress
+      - name: Run Testsuite
+        run: composer phpunit
+
+  unit-tests:
+    name: Unit tests
+    needs: phpunit
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every PHP version to pass
+        run: test "${{ needs.phpunit.result }}" = success
+
+  static-analysis:
+    name: PHPStan and PHPCS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+      - name: Composer dependencies
+        run: composer install
+      - name: PHPStan
+        run: composer phpstan
+      - name: PHPCS (WordPress Coding Standards)
+        run: vendor/bin/phpcs
+      - name: PHPCS (PHP 7.4 compatibility)
+        run: composer phpcs
+
+  php74-compat:
+    name: PHP 7.4 (production dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+      - name: Setup PHP 7.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          tools: composer:v2
+      - name: Install production dependencies
+        run: composer install --no-dev --prefer-dist --no-progress
+      - name: Lint the shipped PHP files for PHP 7.4 syntax
+        run: git ls-files '*.php' | grep -vE '^(tests|bin)/' | xargs -n1 -P4 php -l
+
+  plugin-check:
+    name: Plugin Check
+    needs: [unit-tests, static-analysis, php74-compat]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Build plugin
+        id: build
+        uses: ./.github/actions/build-plugin
+      - name: Run plugin check
+        uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: ${{ steps.build.outputs.build-dir }}
+
+  e2e:
+    name: Playwright (local project)
+    needs: [unit-tests, static-analysis, php74-compat]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Node dependencies
+        run: npm ci
+      - name: Composer dependencies
+        run: composer install --no-dev --no-interaction --optimize-autoloader
+      - name: Build assets
+        run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start WordPress multisite
+        run: npx wp-env start
+      - name: Run Playwright
+        run: npm run playwright:local
+      - name: Upload report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            tests/playwright/artifacts/html-report
+            tests/playwright/artifacts/test-results
+          retention-days: 7
+
+  # Master: pushes to master only
+  code-coverages:
+    name: Code coverage
+    needs: unit-tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+      - name: Composer dependencies
+        run: composer install
+      - name: Run Testsuite
+        run: composer phpunit:clover
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v7.1.1
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: tests/coverage.xml
+
+  build-branch:
+    name: Publish build branch
+    needs: [plugin-check, e2e]
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: build-branch
+      cancel-in-progress: true
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+      - name: Build plugin
+        id: build
+        uses: ./.github/actions/build-plugin
+      - name: Publish to build
+        run: |
+          cd "${{ steps.build.outputs.build-dir }}"
+          git init -q -b build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Build ${GITHUB_SHA::7} from ${GITHUB_REF_NAME}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build
+
+  assets-update:
+    name: WordPress.org asset/readme update
+    needs: [plugin-check, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: WordPress.org plugin asset/readme update
+        uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SLUG: multisite-language-switcher
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          IGNORE_OTHER_FILES: true
+
+  # Release: tags only
+  deploy:
+    name: Deploy to WordPress.org
+    needs: [plugin-check, e2e]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      attestations: write
+    timeout-minutes: 70
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v7
+      - name: Build plugin
+        id: build
+        uses: ./.github/actions/build-plugin
+      - name: WordPress Plugin Deploy
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        id: deploy
+        env:
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SLUG: multisite-language-switcher
+          BUILD_DIR: ${{ steps.build.outputs.build-dir }}
+        with:
+          generate-zip: true
+      - name: Attest build provenance
+        uses: johnbillion/action-wordpress-plugin-attestation@0.7.4
+        with:
+          zip-path: ${{ steps.deploy.outputs.zip-path }}
