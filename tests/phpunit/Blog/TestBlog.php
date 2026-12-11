@@ -6,6 +6,7 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
+use lloc\Msls\Options\OptionsInterface;
 use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -72,6 +73,44 @@ final class TestBlog extends MslsUnitTestCase {
 		$url = 'https://msls.co/';
 
 		$option = \Mockery::mock( Options::class );
+		$option->shouldReceive( 'get_translation_permalink' )->once()->andReturn( $url );
+		$option->shouldReceive( 'get_permalink' )->never();
+		$option->shouldReceive( 'has_value' )->once()->andReturn( true );
+
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get_current_blog_id' )->andReturn( 2 );
+
+		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
+		Functions\expect( 'is_front_page' )->atLeast()->once()->andReturn( false );
+		Functions\expect( 'is_home' )->atLeast()->once()->andReturn( false );
+		Functions\expect( 'switch_to_blog' )->once();
+		Functions\expect( 'restore_current_blog' )->once();
+
+		$this->assertEquals( $url, $this->BlogFactory()->get_url( $option ) );
+	}
+
+	public function test_get_url_unpublished_translation(): void {
+		$option = \Mockery::mock( Options::class );
+		$option->shouldReceive( 'get_translation_permalink' )->once()->andReturn( '' );
+		$option->shouldReceive( 'get_permalink' )->never();
+		$option->shouldReceive( 'has_value' )->once()->andReturn( true );
+
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get_current_blog_id' )->andReturn( 2 );
+
+		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
+		Functions\expect( 'is_front_page' )->atLeast()->once()->andReturn( false );
+		Functions\expect( 'is_home' )->atLeast()->once()->andReturn( false );
+		Functions\expect( 'switch_to_blog' )->once();
+		Functions\expect( 'restore_current_blog' )->once();
+
+		$this->assertNull( $this->BlogFactory()->get_url( $option ) );
+	}
+
+	public function test_get_url_custom_options_implementation(): void {
+		$url = 'https://msls.co/';
+
+		$option = \Mockery::mock( OptionsInterface::class );
 		$option->shouldReceive( 'get_permalink' )->once()->andReturn( $url );
 		$option->shouldReceive( 'has_value' )->once()->andReturn( true );
 
@@ -111,7 +150,7 @@ final class TestBlog extends MslsUnitTestCase {
 		$url = 'https://msls.co/sv/blogg/';
 
 		$option = \Mockery::mock( Options::class );
-		$option->shouldReceive( 'get_permalink' )->once()->andReturn( $url );
+		$option->shouldReceive( 'get_translation_permalink' )->once()->andReturn( $url );
 		$option->shouldReceive( 'has_value' )->once()->andReturn( true );
 
 		$collection = \Mockery::mock( Collection::class );

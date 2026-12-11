@@ -4,6 +4,7 @@ namespace lloc\Msls\Blog;
 
 use lloc\Msls\Admin\Icon;
 use lloc\Msls\Frontend\Pagination;
+use lloc\Msls\Options\Options;
 use lloc\Msls\Options\OptionsInterface;
 
 /**
@@ -144,8 +145,13 @@ class Blog {
 
 		switch_to_blog( $this->obj->userblog_id );
 
-		if ( $is_front_page || $options->has_value( $this->get_language() ) ) {
+		if ( $is_front_page ) {
 			$url = apply_filters( self::MSLS_GET_PERMALINK_HOOK, $options->get_permalink( $this->get_language() ), $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
+		} elseif ( $options->has_value( $this->get_language() ) ) {
+			$permalink = $this->get_translation_permalink( $options );
+			if ( '' !== $permalink ) {
+				$url = apply_filters( self::MSLS_GET_PERMALINK_HOOK, $permalink, $this ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
+			}
 		} elseif ( $is_posts_page ) {
 			$page_for_posts = (int) get_option( 'page_for_posts' );
 			if ( $page_for_posts > 0 ) {
@@ -160,6 +166,24 @@ class Blog {
 		restore_current_blog();
 
 		return $url;
+	}
+
+	/**
+	 * Gets the permalink of the linked translation, empty when it is not available
+	 *
+	 * Custom implementations of OptionsInterface know nothing of
+	 * get_translation_permalink(), so they keep the fallback of get_permalink().
+	 *
+	 * @param OptionsInterface $options
+	 *
+	 * @return string
+	 */
+	protected function get_translation_permalink( OptionsInterface $options ): string {
+		if ( $options instanceof Options ) {
+			return $options->get_translation_permalink( $this->get_language() );
+		}
+
+		return $options->get_permalink( $this->get_language() );
 	}
 
 	/**

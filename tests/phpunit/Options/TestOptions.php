@@ -201,13 +201,14 @@ final class TestOptions extends MslsUnitTestCase {
 	 */
 	public static function getter_provider(): array {
 		return array(
-			'permalink falls back to the home url' => array( 'get_permalink', array( 'de_DE' ), 'https://lloc.de' ),
-			'postlink is empty'                    => array( 'get_postlink', array( 'de_DE' ), '' ),
-			'current link is the home url'         => array( 'get_current_link', array(), 'https://lloc.de' ),
-			'not excluded'                         => array( 'is_excluded', array(), false ),
-			'no content filter'                    => array( 'is_content_filter', array(), false ),
-			'ordered by language'                  => array( 'get_order', array(), 'language' ),
-			'url of the plugin'                    => array( 'get_url', array( '/dev/test' ), 'https://msls.co/wp-content/plugins' ),
+			'permalink falls back to the home url'  => array( 'get_permalink', array( 'de_DE' ), 'https://lloc.de' ),
+			'postlink is empty'                     => array( 'get_postlink', array( 'de_DE' ), '' ),
+			'translation permalink has no fallback' => array( 'get_translation_permalink', array( 'de_DE' ), '' ),
+			'current link is the home url'          => array( 'get_current_link', array(), 'https://lloc.de' ),
+			'not excluded'                          => array( 'is_excluded', array(), false ),
+			'no content filter'                     => array( 'is_content_filter', array(), false ),
+			'ordered by language'                   => array( 'get_order', array(), 'language' ),
+			'url of the plugin'                     => array( 'get_url', array( '/dev/test' ), 'https://msls.co/wp-content/plugins' ),
 		);
 	}
 
