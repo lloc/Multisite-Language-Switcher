@@ -414,9 +414,9 @@ arguments; the second is the section ID.
 
 ### msls_admin_caps
 
-Filter on the capability required to access the MSLS settings page. The
-default is `manage_options`. Override it to delegate plugin configuration to
-a different role or a custom capability.
+Filter on the capability required to open and save the MSLS settings page.
+The default is `manage_options`. Override it to delegate plugin configuration
+to a different role or a custom capability.
 
 ### msls_max_reference_users_count
 

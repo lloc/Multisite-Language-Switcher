@@ -77,7 +77,13 @@ final class Admin extends Main {
 			$caps = apply_filters( 'msls_admin_caps', 'manage_options' );
 			if ( current_user_can( $caps ) ) {
 				$title = __( 'Multisite Language Switcher', 'multisite-language-switcher' );
-				add_options_page( $title, $title, 'manage_options', $obj->get_menu_slug(), array( $obj, 'render' ) );
+				add_options_page( $title, $title, $caps, $obj->get_menu_slug(), array( $obj, 'render' ) );
+				add_filter(
+					'option_page_capability_msls',
+					function () use ( $caps ) {
+						return $caps;
+					}
+				);
 
 				add_action( 'admin_init', array( $obj, 'register' ) );
 				add_action( 'admin_notices', array( $obj, 'has_problems' ) );
