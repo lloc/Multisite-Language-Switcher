@@ -10,9 +10,12 @@ class YearPostsCounterQuery extends AbstractQuery {
 			return 0;
 		}
 
+		$date = ( new \DateTimeImmutable() )->setDate( $year, 1, 1 )->setTime( 0, 0 );
+
 		$query = $this->sql_cache->prepare(
-			"SELECT count(ID) FROM {$this->sql_cache->posts} WHERE YEAR(post_date) = %d AND post_status = 'publish'",
-			$year
+			"SELECT count(ID) FROM {$this->sql_cache->posts} WHERE post_type = 'post' AND post_status = 'publish' AND post_date >= %s AND post_date < %s",
+			$date->format( 'Y-m-d H:i:s' ),
+			$date->modify( '+1 year' )->format( 'Y-m-d H:i:s' )
 		);
 
 		return (int) $this->sql_cache->get_var( $query );

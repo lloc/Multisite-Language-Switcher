@@ -15,7 +15,7 @@ class AuthorPostsCounterQuery extends AbstractQuery {
 		}
 
 		$query = $this->sql_cache->prepare(
-			"SELECT count(ID) FROM {$this->sql_cache->posts} WHERE post_author = %d AND post_status = 'publish'",
+			"SELECT count(ID) FROM {$this->sql_cache->posts} WHERE post_author = %d AND post_type = 'post' AND post_status = 'publish'",
 			$author_id
 		);
 
