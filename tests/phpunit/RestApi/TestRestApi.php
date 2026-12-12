@@ -7,6 +7,7 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\RestApi\RestApi;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestRestApi extends MslsUnitTestCase {
 
@@ -328,5 +329,42 @@ final class TestRestApi extends MslsUnitTestCase {
 		$result = $api->list_untranslated_posts( $request );
 
 		$this->assertInstanceOf( \WP_Error::class, $result );
+	}
+
+	#[Test]
+	public function prepare_taxonomies_maps_linked_terms_per_taxonomy(): void {
+		$source_post            = \Mockery::mock( \WP_Post::class );
+		$source_post->ID        = 10;
+		$source_post->post_type = 'post';
+
+		$terms = array();
+		foreach ( array(
+			3 => 'category',
+			4 => 'post_tag',
+			5 => 'post_tag',
+		) as $term_id => $taxonomy ) {
+			$terms[] = (object) array(
+				'term_id'  => $term_id,
+				'taxonomy' => $taxonomy,
+			);
+		}
+
+		Functions\expect( 'switch_to_blog' )->once()->with( 1 );
+		Functions\expect( 'restore_current_blog' )->once();
+		Functions\expect( 'get_object_taxonomies' )->once()->with( 'post' )->andReturn( array( 'category', 'post_tag' ) );
+		Functions\expect( 'wp_get_object_terms' )->once()->with( 10, array( 'category', 'post_tag' ) )->andReturn( $terms );
+		Functions\expect( 'wp_prime_option_caches' )->once()->with( array( 'msls_term_3', 'msls_term_4', 'msls_term_5' ) );
+		Functions\expect( 'get_option' )->times( 3 )->andReturn( array( 'de_DE' => 13 ), array( 'de_DE' => 14 ), array( 'it_IT' => 15 ) );
+
+		$method = new \ReflectionMethod( RestApi::class, 'prepare_taxonomies' );
+		$result = $method->invoke( new RestApi(), $source_post, 1, 2, 'de_DE', array() );
+
+		$this->assertSame(
+			array(
+				'category' => array( 13 ),
+				'post_tag' => array( 14 ),
+			),
+			$result['_msls_tax_input']
+		);
 	}
 }

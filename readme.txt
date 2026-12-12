@@ -3,7 +3,7 @@
 Contributors: realloc, lucatume
 Donate link: https://www.greenpeace.org/international/
 Tags: multilingual, multisite, language, switcher, localization
-Requires at least: 6.1
+Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 3.1.1
@@ -152,6 +152,10 @@ Please visit the [MSLS website](https://msls.co/) or use the [WordPress support 
 The full history is kept in the separate [Changelog](https://github.com/lloc/Multisite-Language-Switcher/blob/master/Changelog.md).
 
 == Upgrade Notice ==
+
+= 3.2.0 =
+
+Requires WordPress 6.4 or later.
 
 = 3.1.1 =
 

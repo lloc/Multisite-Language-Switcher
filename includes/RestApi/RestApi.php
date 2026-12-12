@@ -529,27 +529,23 @@ class RestApi {
 		switch_to_blog( $source_blog_id );
 
 		$taxonomies = get_object_taxonomies( $source_post->post_type );
+		$terms      = $taxonomies ? wp_get_object_terms( $source_post->ID, $taxonomies ) : array();
 		$tax_input  = array();
 
-		foreach ( $taxonomies as $taxonomy ) {
-			$terms = wp_get_object_terms( $source_post->ID, $taxonomy, array( 'fields' => 'ids' ) );
-
-			if ( is_wp_error( $terms ) || empty( $terms ) ) {
-				continue;
+		if ( is_array( $terms ) && $terms ) {
+			$names = array();
+			foreach ( $terms as $term ) {
+				$names[ $term->term_id ] = Tax::PREFIX . Tax::SEPARATOR . $term->term_id;
 			}
 
-			$mapped_terms = array();
-			foreach ( $terms as $term_id ) {
-				/** @var Tax $term_options */
-				$term_options = Tax::create( $term_id );
+			wp_prime_option_caches( array_values( $names ) );
 
-				if ( $term_options->has_value( $target_lang ) ) {
-					$mapped_terms[] = (int) $term_options->$target_lang;
+			foreach ( $terms as $term ) {
+				$linked = (array) get_option( $names[ $term->term_id ], array() );
+
+				if ( ! empty( $linked[ $target_lang ] ) ) {
+					$tax_input[ $term->taxonomy ][] = (int) $linked[ $target_lang ];
 				}
-			}
-
-			if ( ! empty( $mapped_terms ) ) {
-				$tax_input[ $taxonomy ] = $mapped_terms;
 			}
 		}
 

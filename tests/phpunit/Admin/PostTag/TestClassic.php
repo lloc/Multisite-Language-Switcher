@@ -56,14 +56,8 @@ final class TestClassic extends MslsUnitTestCase {
 
 	public function test_edit_input(): void {
 		$terms = array(
-			(object) array(
-				'term_id' => 42,
-				'name'    => 'Term 42',
-			),
-			(object) array(
-				'term_id' => 23,
-				'name'    => 'Term 23',
-			),
+			42 => 'Term 42',
+			23 => 'Term 23',
 		);
 
 		Functions\expect( 'get_queried_object_id' )->atLeast()->once()->andReturn( 42 );
@@ -121,14 +115,8 @@ final class TestClassic extends MslsUnitTestCase {
 
 	public function test_add_input(): void {
 		$terms = array(
-			(object) array(
-				'term_id' => 42,
-				'name'    => 'Term 42',
-			),
-			(object) array(
-				'term_id' => 23,
-				'name'    => 'Term 23',
-			),
+			42 => 'Term 42',
+			23 => 'Term 23',
 		);
 
 		Functions\expect( 'get_queried_object_id' )->atLeast()->once()->andReturn( 42 );
