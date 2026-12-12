@@ -11,6 +11,7 @@ use lloc\Msls\Options\Query\PostType;
 use lloc\Msls\Options\Query\Query;
 use lloc\Msls\Options\Query\Year;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestQuery extends MslsUnitTestCase {
@@ -23,8 +24,9 @@ final class TestQuery extends MslsUnitTestCase {
 		$wpdb = \Mockery::mock( '\wpdb' );
 	}
 
-	public function test_get_params(): void {
-		$this->assertEquals( array(), Query::get_params() );
+	#[Test]
+	public function get_params_is_empty(): void {
+		$this->assertSame( array(), Query::get_params() );
 	}
 
 	/**
@@ -39,25 +41,24 @@ final class TestQuery extends MslsUnitTestCase {
 	 * The third and fourth column are the getter Query::create() reads the archive from
 	 * and how often it is called.
 	 *
-	 * @return array<string, array{?string, ?string, int, array<int, mixed>, ?class-string}>
+	 * @return iterable<string, array{?string, ?string, int, array<int, mixed>, ?class-string}>
 	 */
-	public static function create_provider(): array {
-		return array(
-			'day archive'         => array( 'is_day', 'get_query_var', 6, array( 1969, 6, 26 ), Day::class ),
-			'month archive'       => array( 'is_month', 'get_query_var', 4, array( 1969, 6 ), Month::class ),
-			'year archive'        => array( 'is_year', 'get_query_var', 2, array( 1969 ), Year::class ),
-			'author archive'      => array( 'is_author', 'get_queried_object_id', 2, array( 42 ), Author::class ),
-			'post type archive'   => array( 'is_post_type_archive', 'get_query_var', 2, array( 'book' ), PostType::class ),
-			'no archive whatever' => array( null, null, 0, array(), null ),
-		);
+	public static function createProvider(): iterable {
+		yield 'day archive' => array( 'is_day', 'get_query_var', 6, array( 1969, 6, 26 ), Day::class );
+		yield 'month archive' => array( 'is_month', 'get_query_var', 4, array( 1969, 6 ), Month::class );
+		yield 'year archive' => array( 'is_year', 'get_query_var', 2, array( 1969 ), Year::class );
+		yield 'author archive' => array( 'is_author', 'get_queried_object_id', 2, array( 42 ), Author::class );
+		yield 'post type archive' => array( 'is_post_type_archive', 'get_query_var', 2, array( 'book' ), PostType::class );
+		yield 'no archive whatever' => array( null, null, 0, array(), null );
 	}
 
 	/**
 	 * @param array<int, mixed> $values
 	 * @param ?class-string     $expected
 	 */
-	#[DataProvider( 'create_provider' )]
-	public function test_create( ?string $matching, ?string $getter, int $getter_times, array $values, ?string $expected ): void {
+	#[Test]
+	#[DataProvider( 'createProvider' )]
+	public function create_gives_the_options_of_the_matching_archive( ?string $matching, ?string $getter, int $getter_times, array $values, ?string $expected ): void {
 		foreach ( self::CREATE_CHAIN as $conditional ) {
 			Functions\expect( $conditional )->once()->andReturn( $matching === $conditional );
 
@@ -80,26 +81,24 @@ final class TestQuery extends MslsUnitTestCase {
 		$this->assertInstanceOf( $expected, Query::create() );
 	}
 
-	public function test_current_get_postlink(): void {
-		$home_url = 'https://msls.co/';
+	public static function postlinkLanguages(): iterable {
+		yield 'linked language' => array( 'de_DE', 1, 'https://msls.co/' );
+		yield 'unlinked language' => array( 'fr_FR', 0, '' );
+	}
 
+	#[Test]
+	#[DataProvider( 'postlinkLanguages' )]
+	public function get_postlink_gives_the_home_url_only_for_linked_languages( string $language, int $home_url_calls, string $expected ): void {
 		Functions\expect( 'get_option' )->once()->andReturn( array( 'de_DE' => 42 ) );
-		Functions\expect( 'home_url' )->once()->andReturn( $home_url );
+		Functions\expect( 'home_url' )->times( $home_url_calls )->andReturn( 'https://msls.co/' );
 
 		$sql_cache = \Mockery::mock( SqlCacher::class );
 
-		$this->assertEquals( $home_url, ( new Query( $sql_cache ) )->get_postlink( 'de_DE' ) );
+		$this->assertSame( $expected, ( new Query( $sql_cache ) )->get_postlink( $language ) );
 	}
 
-	public function test_non_existent_get_postlink(): void {
-		Functions\expect( 'get_option' )->once()->andReturn( array( 'de_DE' => 42 ) );
-
-		$sql_cache = \Mockery::mock( SqlCacher::class );
-
-		$this->assertEquals( '', ( new Query( $sql_cache ) )->get_postlink( 'fr_FR' ) );
-	}
-
-	public function test_get_permalink_returns_empty_when_no_translation(): void {
+	#[Test]
+	public function get_permalink_without_translation_gives_empty_string(): void {
 		Functions\expect( 'get_option' )->once()->andReturn( array( 'de_DE' => 42 ) );
 
 		$sql_cache = \Mockery::mock( SqlCacher::class );

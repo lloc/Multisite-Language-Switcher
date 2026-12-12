@@ -7,6 +7,7 @@ use lloc\Msls\ContentTypes\Taxonomy;
 use lloc\Msls\Options\Options;
 use lloc\Msls\Request\Fields;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 use function Brain\Monkey\Functions;
 
@@ -23,7 +24,8 @@ final class TestTaxonomy extends MslsUnitTestCase {
 		return new Taxonomy();
 	}
 
-	public function test_acl_request_included(): void {
+	#[Test]
+	public function acl_request_with_capability_gives_the_taxonomy(): void {
 		$cap               = new \stdClass();
 		$cap->manage_terms = 'manage_categories';
 		$taxonomy          = new \stdClass();
@@ -33,42 +35,48 @@ final class TestTaxonomy extends MslsUnitTestCase {
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\expect( 'get_query_var' )->twice()->with( 'taxonomy' )->andReturn( 'category' );
 
-		$this->assertEquals( 'category', $this->MslsTaxonomyFactory()->acl_request() );
+		$this->assertSame( 'category', $this->MslsTaxonomyFactory()->acl_request() );
 	}
 
-	public function test_acl_request_excluded(): void {
+	#[Test]
+	public function acl_request_on_excluded_blog_gives_empty_string(): void {
 		Functions\expect( 'get_query_var' )->once()->with( 'taxonomy' )->andReturn( 'category' );
-		$this->assertEquals( '', $this->MslsTaxonomyFactory( true )->acl_request() );
+		$this->assertSame( '', $this->MslsTaxonomyFactory( true )->acl_request() );
 	}
 
-	public function test_get_post_type(): void {
+	#[Test]
+	public function get_post_type_gives_empty_string(): void {
 		Functions\expect( 'get_query_var' )->once()->with( 'taxonomy' )->andReturn( 'category' );
-		$this->assertEquals( '', $this->MslsTaxonomyFactory()->get_post_type() );
+		$this->assertSame( '', $this->MslsTaxonomyFactory()->get_post_type() );
 	}
 
-	public function test_is_post_type(): void {
+	#[Test]
+	public function is_post_type_gives_false(): void {
 		Functions\expect( 'get_query_var' )->once()->with( 'taxonomy' )->andReturn( 'category' );
 		$this->assertFalse( $this->MslsTaxonomyFactory()->is_post_type() );
 	}
 
-	public function test_is_taxonomy(): void {
+	#[Test]
+	public function is_taxonomy_gives_true(): void {
 		Functions\expect( 'get_query_var' )->once()->with( 'taxonomy' )->andReturn( 'category' );
 		$this->assertTrue( $this->MslsTaxonomyFactory()->is_taxonomy() );
 	}
 
-	public function test_get_request_empty(): void {
+	#[Test]
+	public function get_request_without_query_field_gives_the_queried_taxonomy(): void {
 		Functions\expect( 'get_query_var' )->twice()->with( 'taxonomy' )->andReturn( 'category' );
 		Functions\expect( 'filter_has_var' )->twice()->with( INPUT_GET, Fields::FIELD_TAXONOMY )->andReturn( false );
 
-		$this->assertEquals( 'category', $this->MslsTaxonomyFactory()->get_request() );
+		$this->assertSame( 'category', $this->MslsTaxonomyFactory()->get_request() );
 	}
 
-	public function test_get_request_not_empty(): void {
+	#[Test]
+	public function get_request_gives_the_taxonomy_of_the_query_field(): void {
 		$taxonomy = 'a_random_taxonomy';
 
 		Functions\expect( 'filter_has_var' )->twice()->with( INPUT_GET, Fields::FIELD_TAXONOMY )->andReturn( true );
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_GET, Fields::FIELD_TAXONOMY, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( $taxonomy );
 
-		$this->assertEquals( $taxonomy, $this->MslsTaxonomyFactory()->get_request() );
+		$this->assertSame( $taxonomy, $this->MslsTaxonomyFactory()->get_request() );
 	}
 }

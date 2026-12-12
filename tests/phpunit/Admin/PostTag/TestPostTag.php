@@ -14,6 +14,8 @@ use lloc\Msls\Options\Tax\Tax;
 use lloc\Msls\Registry\Registry;
 use lloc\Msls\Request\Fields;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Actions;
 use function Brain\Monkey\Filters;
@@ -49,7 +51,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		return new PostTag( $options, $collection );
 	}
 
-	public function test_init(): void {
+	#[Test]
+	public function init_with_autocomplete_adds_the_term_form_hooks(): void {
 		$options                        = \Mockery::mock( Options::class );
 		$options->activate_autocomplete = true;
 
@@ -74,7 +77,8 @@ final class TestPostTag extends MslsUnitTestCase {
 	/**
 	 * Verify the static suggest-method
 	 */
-	public function test_suggest(): void {
+	#[Test]
+	public function suggest_passes_the_result_to_wp_die(): void {
 		$term          = \Mockery::mock( \WP_Term::class );
 		$term->term_id = 42;
 		$term->name    = 'test';
@@ -92,7 +96,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		PostTag::suggest();
 	}
 
-	public function test_suggest_applies_results_filter(): void {
+	#[Test]
+	public function suggest_filters_and_prints_the_matching_terms(): void {
 		$term          = \Mockery::mock( \WP_Term::class );
 		$term->term_id = 42;
 		$term->name    = 'Test Term';
@@ -128,7 +133,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		PostTag::suggest();
 	}
 
-	public function test_suggest_without_capability(): void {
+	#[Test]
+	public function suggest_without_capability_prints_an_empty_list(): void {
 		Functions\expect( 'filter_has_var' )->atLeast()->once()->andReturnTrue();
 		Functions\expect( 'filter_input' )->atLeast()->once()->andReturn( 3 );
 		Functions\expect( 'switch_to_blog' )->once();
@@ -147,7 +153,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		PostTag::suggest();
 	}
 
-	public function test_edit_input(): void {
+	#[Test]
+	public function edit_input_prints_the_fields_only_once(): void {
 		$taxonomy = \Mockery::mock( Taxonomy::class );
 		$taxonomy->shouldReceive( 'is_taxonomy' )->atLeast()->once()->andReturn( true );
 		$taxonomy->shouldReceive( 'get_request' )->atLeast()->once()->andReturn( 'post' );
@@ -204,7 +211,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		$test->edit_input( $term, 'test' );
 	}
 
-	public function test_add_input(): void {
+	#[Test]
+	public function add_input_prints_the_fields_only_once(): void {
 		$taxonomy = \Mockery::mock( Taxonomy::class );
 		$taxonomy->shouldReceive( 'is_taxonomy' )->atLeast()->once()->andReturnTrue();
 		$taxonomy->shouldReceive( 'get_request' )->atLeast()->once()->andReturn( 'post' );
@@ -243,7 +251,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		$test->add_input( 'test' );
 	}
 
-	public function test_the_input_no_blogs(): void {
+	#[Test]
+	public function the_input_without_blogs_prints_nothing(): void {
 		$options    = \Mockery::mock( Options::class );
 		$collection = \Mockery::mock( Collection::class );
 		$collection->shouldReceive( 'get' )->andReturn( array() );
@@ -253,7 +262,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		$this->assertFalse( $value );
 	}
 
-	public function test_set() {
+	#[Test]
+	public function set_updates_the_links_on_each_blog() {
 		$taxonomy = \Mockery::mock( Taxonomy::class );
 		$taxonomy->shouldReceive( 'acl_request' )->once()->andReturn( 'post_tag' );
 
@@ -267,33 +277,31 @@ final class TestPostTag extends MslsUnitTestCase {
 		$this->MslsPostTagFacory()->set( 42 );
 	}
 
-	public function test_maybe_set_linked_term_origin_lang(): void {
+	public static function unchangedLinkProvider(): iterable {
+		yield 'origin language already linked' => array( array( 'de_DE' ) );
+		yield 'origin language without blog' => array( array( 'fr_FR', 13 ) );
+	}
+
+	/**
+	 * @param array<int, string|int> $inputs
+	 */
+	#[Test]
+	#[DataProvider( 'unchangedLinkProvider' )]
+	public function maybe_set_linked_term_without_usable_origin_keeps_the_links( array $inputs ): void {
 		$mydata        = \Mockery::mock( Tax::class );
 		$mydata->de_DE = 42;
 
 		Functions\expect( 'filter_has_var' )->twice()->andReturnTrue();
-		Functions\expect( 'filter_input' )->once()->andReturn( 'de_DE' );
+		Functions\expect( 'filter_input' )->times( count( $inputs ) )->andReturn( ...$inputs );
 
-		$test   = $this->MslsPostTagFacory();
-		$result = $test->maybe_set_linked_term( $mydata );
-
-		$this->assertSame( $mydata, $result );
-	}
-
-	public function test_maybe_set_linked_term_blog_id_null(): void {
-		$mydata        = \Mockery::mock( Tax::class );
-		$mydata->de_DE = 42;
-
-		Functions\expect( 'filter_has_var' )->twice()->andReturnTrue();
-		Functions\expect( 'filter_input' )->twice()->andReturn( 'fr_FR', 13 );
-
-		$test   = $this->MslsPostTagFacory();
-		$result = $test->maybe_set_linked_term( $mydata );
+		$result = $this->MslsPostTagFacory()->maybe_set_linked_term( $mydata );
 
 		$this->assertSame( $mydata, $result );
+		$this->assertSame( 42, $result->de_DE );
 	}
 
-	public function test_maybe_set_linked_term_origin_term_wrong(): void {
+	#[Test]
+	public function maybe_set_linked_term_with_missing_origin_term_keeps_the_links(): void {
 		$mydata = \Mockery::mock( Tax::class );
 		$mydata->shouldReceive( 'get_base_option' )->andReturn( 'term' );
 		$mydata->en_US = 42;
@@ -310,7 +318,8 @@ final class TestPostTag extends MslsUnitTestCase {
 		$this->assertSame( $mydata, $result );
 	}
 
-	public function test_maybe_set_linked_term_happy_path(): void {
+	#[Test]
+	public function maybe_set_linked_term_adds_the_origin_term(): void {
 		$mydata = \Mockery::mock( Tax::class );
 		$mydata->shouldReceive( 'get_base_option' )->andReturn( 'term' );
 		$mydata->en_US = 42;
@@ -330,6 +339,6 @@ final class TestPostTag extends MslsUnitTestCase {
 		$expected = array( $term->en_US, 13 );
 		$actual   = array( $result->en_US, $result->de_DE );
 
-		$this->assertEquals( $expected, $actual );
+		$this->assertSame( $expected, $actual );
 	}
 }

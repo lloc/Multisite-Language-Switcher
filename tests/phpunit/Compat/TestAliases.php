@@ -8,6 +8,7 @@ use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Guards the add-on contract: every pre-3.0 name has to resolve through the autoloader
@@ -42,23 +43,20 @@ final class TestAliases extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return array<string, array{string, class-string}>
+	 * @return iterable<string, array{string, class-string}>
 	 */
-	public static function alias_provider(): array {
-		$data = array();
-
+	public static function aliases(): iterable {
 		foreach ( Aliases::MAP as $legacy => $current ) {
-			$data[ $legacy ] = array( $legacy, $current );
+			yield $legacy => array( $legacy, $current );
 		}
-
-		return $data;
 	}
 
 	/**
 	 * @param class-string $current
 	 */
-	#[DataProvider( 'alias_provider' )]
-	public function test_legacy_name_resolves( string $legacy, string $current ): void {
+	#[Test]
+	#[DataProvider( 'aliases' )]
+	public function legacy_name_resolves_to_its_class( string $legacy, string $current ): void {
 		self::register_once();
 
 		$this->assertTrue(
@@ -77,11 +75,12 @@ final class TestAliases extends MslsUnitTestCase {
 	 * name an add-on may have put in one has to exist the moment register() returns.
 	 *
 	 * Runs isolated and checks the whole map at once: in a shared process the names
-	 * autoloaded by test_legacy_name_resolves() would satisfy the assertion even if
+	 * autoloaded by legacy_name_resolves_to_its_class() would satisfy the assertion even if
 	 * register() stopped creating them upfront.
 	 */
+	#[Test]
 	#[RunInSeparateProcess]
-	public function test_shipped_names_are_created_eagerly(): void {
+	public function shipped_names_are_created_eagerly(): void {
 		self::register_once();
 
 		foreach ( Aliases::MAP as $legacy => $current ) {
@@ -101,7 +100,8 @@ final class TestAliases extends MslsUnitTestCase {
 	 * declares get_msls_output(): lloc\Msls\MslsOutput and hands it what msls_output()
 	 * returns, an instance of lloc\Msls\Frontend\Output.
 	 */
-	public function test_legacy_name_satisfies_a_return_type(): void {
+	#[Test]
+	public function legacy_name_satisfies_a_return_type(): void {
 		self::register_once();
 
 		$output = \Mockery::mock( Output::class );
@@ -109,14 +109,16 @@ final class TestAliases extends MslsUnitTestCase {
 		$this->assertInstanceOf( Output::class, $this->legacy_typed_output( $output ) );
 	}
 
-	public function test_unknown_name_is_left_alone(): void {
+	#[Test]
+	public function unknown_name_is_left_alone(): void {
 		self::register_once();
 
 		$this->assertFalse( class_exists( 'lloc\Msls\MslsThisNeverExisted' ) );
 	}
 
+	#[Test]
 	#[RunInSeparateProcess]
-	public function test_lazy_only_names_are_not_loaded_upfront(): void {
+	public function lazy_only_names_are_not_loaded_upfront(): void {
 		self::register_once();
 
 		foreach ( Aliases::LAZY_ONLY as $legacy ) {

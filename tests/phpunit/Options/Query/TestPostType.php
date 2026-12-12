@@ -6,6 +6,8 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Db\SqlCacher;
 use lloc\Msls\Options\Query\PostType;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Functions;
 
@@ -22,39 +24,38 @@ final class TestPostType extends MslsUnitTestCase {
 		return new PostType( $sql_cacher );
 	}
 
-	public function test_has_value_existing(): void {
-		Functions\expect( 'get_post_type_object' )->once()->andReturn(
-			(object) array(
-				'labels' => array(
-					'name'          => 'Post Type Name',
-					'singular_name' => 'Post Type Singular Name',
-				),
-			)
-		);
-
-		$test = $this->OptionsQueryPostTypeFactory();
-
-		$this->assertTrue( $test->has_value( 'de_DE' ) );
+	public static function postTypeObjects(): iterable {
+		yield 'object with labels' => array( 'de_DE', false );
+		yield 'WP_Post_Type' => array( 'it_IT', true );
 	}
 
-	public function test_has_value_not_existing(): void {
-		$post_type = \Mockery::mock( '\WP_Post_Type' );
+	#[Test]
+	#[DataProvider( 'postTypeObjects' )]
+	public function has_value_is_true_when_the_post_type_exists( string $language, bool $wp_post_type ): void {
+		$post_type = $wp_post_type ? \Mockery::mock( '\WP_Post_Type' ) : (object) array(
+			'labels' => array(
+				'name'          => 'Post Type Name',
+				'singular_name' => 'Post Type Singular Name',
+			),
+		);
 		Functions\expect( 'get_post_type_object' )->once()->andReturn( $post_type );
 
 		$test = $this->OptionsQueryPostTypeFactory();
 
-		$this->assertTrue( $test->has_value( 'it_IT' ) );
+		$this->assertTrue( $test->has_value( $language ) );
 	}
 
-	public function test_get_current_link(): void {
+	#[Test]
+	public function current_link_is_the_post_type_archive_link(): void {
 		Functions\expect( 'get_post_type_archive_link' )->once()->andReturn( 'https://msls.co/queried-posttype' );
 
 		$test = $this->OptionsQueryPostTypeFactory();
 
-		$this->assertEquals( 'https://msls.co/queried-posttype', $test->get_current_link() );
+		$this->assertSame( 'https://msls.co/queried-posttype', $test->get_current_link() );
 	}
 
-	public function test_get_max_pages(): void {
+	#[Test]
+	public function get_max_pages_divides_the_published_posts_by_the_page_size(): void {
 		$post_type = \Mockery::mock( '\WP_Post_Type' );
 		Functions\expect( 'get_post_type_object' )->once()->andReturn( $post_type );
 
@@ -63,20 +64,21 @@ final class TestPostType extends MslsUnitTestCase {
 		Functions\expect( 'wp_count_posts' )->once()->with( 'queried-posttype' )->andReturn( (object) array( 'publish' => 25 ) );
 		Functions\expect( 'get_option' )->once()->with( 'posts_per_page', 10 )->andReturn( 10 );
 
-		$this->assertEquals( 3, $test->get_max_pages( 'de_DE', PostType::PAGINATION_ARCHIVE ) );
+		$this->assertSame( 3, $test->get_max_pages( 'de_DE', PostType::PAGINATION_ARCHIVE ) );
 	}
 
-	public function test_get_max_pages_without_the_post_type(): void {
-		Functions\expect( 'get_post_type_object' )->once()->andReturnNull();
+	public static function noPagesContexts(): iterable {
+		yield 'unknown post type' => array( PostType::PAGINATION_ARCHIVE, 1 );
+		yield 'post split by nextpage' => array( PostType::PAGINATION_SINGLE, 0 );
+	}
+
+	#[Test]
+	#[DataProvider( 'noPagesContexts' )]
+	public function get_max_pages_without_archive_pages_gives_zero( string $context, int $post_type_object_calls ): void {
+		Functions\expect( 'get_post_type_object' )->times( $post_type_object_calls )->andReturnNull();
 
 		$test = $this->OptionsQueryPostTypeFactory();
 
-		$this->assertEquals( 0, $test->get_max_pages( 'de_DE', PostType::PAGINATION_ARCHIVE ) );
-	}
-
-	public function test_get_max_pages_of_a_post_split_by_nextpage(): void {
-		$test = $this->OptionsQueryPostTypeFactory();
-
-		$this->assertEquals( 0, $test->get_max_pages( 'de_DE', PostType::PAGINATION_SINGLE ) );
+		$this->assertSame( 0, $test->get_max_pages( 'de_DE', $context ) );
 	}
 }

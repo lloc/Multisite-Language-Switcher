@@ -10,6 +10,8 @@ use lloc\Msls\Options\Options;
 use lloc\Msls\Options\Post\Post;
 use lloc\Msls\Options\Tax\Tax;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Functions;
 
@@ -27,13 +29,15 @@ final class TestMain extends MslsUnitTestCase {
 		return new Main( $options, $collection );
 	}
 
-	public function test_get_input_array_empty(): void {
+	#[Test]
+	public function get_input_array_without_input_gives_the_current_language(): void {
 		$test = $this->MslsMainFactory();
 
-		$this->assertEquals( array( 'de_DE' => 0 ), $test->get_input_array( 0 ) );
+		$this->assertSame( array( 'de_DE' => 0 ), $test->get_input_array( 0 ) );
 	}
 
-	public function test_get_input_array(): void {
+	#[Test]
+	public function get_input_array_reads_the_prefixed_inputs(): void {
 		Functions\when( 'filter_input_array' )->justReturn(
 			array(
 				'some_other_key'   => 1,
@@ -43,22 +47,24 @@ final class TestMain extends MslsUnitTestCase {
 
 		$test = $this->MslsMainFactory();
 
-		$this->assertEquals( array( 'de_DE' => 2 ), $test->get_input_array( 1 ) );
+		$this->assertSame( array( 'de_DE' => 2 ), $test->get_input_array( 1 ) );
 	}
 
-	public function test_current_user_can_edit_post(): void {
-		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_post', 42 )->andReturn( false );
-
-		$this->assertFalse( $this->MslsMainFactory()->current_user_can_edit( 3, 42, Post::class ) );
+	public static function editCapabilityProvider(): iterable {
+		yield 'post denied' => array( Post::class, 'edit_post', false );
+		yield 'term granted' => array( Tax::class, 'edit_term', true );
 	}
 
-	public function test_current_user_can_edit_term(): void {
-		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_term', 42 )->andReturn( true );
+	#[Test]
+	#[DataProvider( 'editCapabilityProvider' )]
+	public function current_user_can_edit_checks_the_capability_of_the_type( string $options_class, string $capability, bool $can ): void {
+		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, $capability, 42 )->andReturn( $can );
 
-		$this->assertTrue( $this->MslsMainFactory()->current_user_can_edit( 3, 42, Tax::class ) );
+		$this->assertSame( $can, $this->MslsMainFactory()->current_user_can_edit( 3, 42, $options_class ) );
 	}
 
-	public function test_is_autosave(): void {
+	#[Test]
+	public function is_autosave_gives_a_bool(): void {
 		Functions\when( 'wp_is_post_revision' )->justReturn( true );
 
 		$test = $this->MslsMainFactory();
@@ -66,13 +72,15 @@ final class TestMain extends MslsUnitTestCase {
 		$this->assertIsBool( $test->is_autosave( 0 ) );
 	}
 
-	public function test_verify_nonce(): void {
+	#[Test]
+	public function verify_nonce_without_nonce_fails(): void {
 		$test = $this->MslsMainFactory();
 
 		$this->assertFalse( $test->verify_nonce() );
 	}
 
-	public function test_debugger_string(): void {
+	#[Test]
+	public function debugger_logs_a_string(): void {
 		$capture = tmpfile();
 		$backup  = ini_set( 'error_log', stream_get_meta_data( $capture )['uri'] );
 
@@ -85,7 +93,8 @@ final class TestMain extends MslsUnitTestCase {
 		ini_set( 'error_log', $backup );
 	}
 
-	public function test_debugger_object(): void {
+	#[Test]
+	public function debugger_logs_an_object(): void {
 		$capture = tmpfile();
 		$backup  = ini_set( 'error_log', stream_get_meta_data( $capture )['uri'] );
 

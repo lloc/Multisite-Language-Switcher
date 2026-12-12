@@ -10,6 +10,8 @@ use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestBar extends MslsUnitTestCase {
 
@@ -36,7 +38,8 @@ final class TestBar extends MslsUnitTestCase {
 		return new Bar( $options, $collection );
 	}
 
-	public function test_init(): void {
+	#[Test]
+	public function init_with_admin_bar_adds_the_menu_hook(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'get_icon_type' )->andReturn( Icon::TYPE_LABEL );
 
@@ -52,26 +55,23 @@ final class TestBar extends MslsUnitTestCase {
 		Bar::init();
 	}
 
-	public function test_add_node_false(): void {
-		$wp_admin_bar = \Mockery::mock( \WP_Admin_Bar::class );
-		$wp_admin_bar->shouldReceive( 'get_node' )->once()->andReturnNull();
-
-		$test = $this->BarFactory();
-
-		$this->assertFalse( $test->add_node( $wp_admin_bar, 'node-id', 'title' ) );
+	public static function nodeProvider(): iterable {
+		yield 'node missing' => array( false );
+		yield 'node exists' => array( true );
 	}
 
-	public function test_add_node_true(): void {
+	#[Test]
+	#[DataProvider( 'nodeProvider' )]
+	public function add_node_updates_only_an_existing_node( bool $exists ): void {
 		$wp_admin_bar = \Mockery::mock( \WP_Admin_Bar::class );
-		$wp_admin_bar->shouldReceive( 'get_node' )->once()->andReturn( (object) array() );
-		$wp_admin_bar->shouldReceive( 'add_node' )->once();
+		$wp_admin_bar->shouldReceive( 'get_node' )->once()->andReturn( $exists ? (object) array() : null );
+		$wp_admin_bar->shouldReceive( 'add_node' )->times( $exists ? 1 : 0 );
 
-		$test = $this->BarFactory();
-
-		$this->assertTrue( $test->add_node( $wp_admin_bar, 'node-id', 'title' ) );
+		$this->assertSame( $exists, $this->BarFactory()->add_node( $wp_admin_bar, 'node-id', 'title' ) );
 	}
 
-	public function test_update_admin_bar(): void {
+	#[Test]
+	public function update_admin_bar_updates_the_node_of_each_active_blog(): void {
 		$wp_admin_bar = \Mockery::mock( \WP_Admin_Bar::class );
 		$wp_admin_bar->shouldReceive( 'get_node' )->times( 3 )->andReturn( (object) array() );
 		$wp_admin_bar->shouldReceive( 'add_node' )->times( 3 );

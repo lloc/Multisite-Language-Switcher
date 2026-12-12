@@ -6,12 +6,14 @@ use Brain\Monkey\Functions;
 use lloc\Msls\ContentTypes\ContentTypes;
 use lloc\Msls\ContentTypes\PostType;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 use function Brain\Monkey\Functions;
 
 final class TestContentTypes extends MslsUnitTestCase {
 
-	public function test_create(): void {
+	#[Test]
+	public function create_in_post_context_gives_post_type(): void {
 		Functions\expect( 'get_post_types' )->once()->andReturn( array() );
 
 		$obj = ContentTypes::create();
@@ -19,7 +21,8 @@ final class TestContentTypes extends MslsUnitTestCase {
 		$this->assertInstanceOf( PostType::class, $obj );
 	}
 
-	public function test_is_taxonomy(): void {
+	#[Test]
+	public function post_type_context_is_no_taxonomy(): void {
 		Functions\expect( 'get_post_types' )->once()->andReturn( array() );
 
 		$this->assertFalse( ContentTypes::create()->is_taxonomy() );
