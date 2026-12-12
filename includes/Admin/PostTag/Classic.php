@@ -131,18 +131,20 @@ class Classic extends PostTag {
 		$options = '';
 		$terms   = get_terms(
 			array(
-				'taxonomy'   => $type,
-				'hide_empty' => false,
+				'taxonomy'               => $type,
+				'hide_empty'             => false,
+				'fields'                 => 'id=>name',
+				'update_term_meta_cache' => false,
 			)
 		);
 
 		if ( is_array( $terms ) ) {
-			foreach ( $terms as $term ) {
+			foreach ( $terms as $term_id => $name ) {
 				$options .= sprintf(
 					'<option value="%d" %s>%s</option>',
-					$term->term_id,
-					selected( $term->term_id, $mydata->$language, false ),
-					esc_html( $term->name )
+					$term_id,
+					selected( $term_id, $mydata->$language, false ),
+					esc_html( $name )
 				);
 			}
 		}

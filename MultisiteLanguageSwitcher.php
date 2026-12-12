@@ -7,6 +7,7 @@
  * Plugin URI: http://msls.co/
  * Description: A simple but powerful plugin that will help you to manage the relations of your contents in a multilingual multisite-installation.
  * Requires PHP: 7.4
+ * Requires at least: 6.4
  * Author: Dennis Ploetner
  * Author URI: http://lloc.de/
  * Text Domain: multisite-language-switcher

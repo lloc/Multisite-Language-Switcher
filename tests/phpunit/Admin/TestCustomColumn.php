@@ -11,6 +11,8 @@ use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestCustomColumn extends MslsUnitTestCase {
 
@@ -27,6 +29,8 @@ final class TestCustomColumn extends MslsUnitTestCase {
 			$blog = \Mockery::mock( Blog::class );
 			$blog->shouldReceive( 'get_alpha2' )->andReturn( $alpha2 );
 			$blog->shouldReceive( 'get_language' )->andReturn( $locale );
+
+			$blog->userblog_id = count( $blogs ?? array() ) + 2;
 
 			$blogs[] = $blog;
 		}
@@ -67,6 +71,7 @@ final class TestCustomColumn extends MslsUnitTestCase {
 
 		Filters\expectAdded( 'manage_post_posts_columns' )->once();
 		Actions\expectAdded( 'manage_post_posts_custom_column' )->once();
+		Actions\expectAdded( 'manage_posts_extra_tablenav' )->once();
 		Actions\expectAdded( 'trashed_post' )->never();
 
 		$this->expectNotToPerformAssertions();
@@ -123,5 +128,54 @@ final class TestCustomColumn extends MslsUnitTestCase {
 		$test = $this->CustomColumnFactory();
 
 		$test->td( 'mslscol', $item_id );
+	}
+
+	public static function skippedListProvider(): iterable {
+		yield 'bottom navigation' => array( 'bottom', array( (object) array( 'ID' => 1 ) ) );
+		yield 'no posts' => array( 'top', array() );
+	}
+
+	#[Test]
+	#[DataProvider( 'skippedListProvider' )]
+	public function prime_caches_skips_without_listed_posts( string $which, array $posts ): void {
+		$GLOBALS['wp_query']        = \Mockery::mock( \WP_Query::class );
+		$GLOBALS['wp_query']->posts = $posts;
+
+		Functions\expect( 'wp_prime_option_caches' )->never();
+		Functions\expect( 'switch_to_blog' )->never();
+
+		$this->expectNotToPerformAssertions();
+
+		$this->CustomColumnFactory()->prime_caches( $which );
+
+		unset( $GLOBALS['wp_query'] );
+	}
+
+	#[Test]
+	public function prime_caches_loads_options_and_translations_per_blog(): void {
+		$GLOBALS['wp_query']        = \Mockery::mock( \WP_Query::class );
+		$GLOBALS['wp_query']->posts = array( (object) array( 'ID' => 1 ), (object) array( 'ID' => 5 ) );
+
+		Functions\when( 'wp_list_pluck' )->alias(
+			function ( $list, $field ) {
+				return array_map(
+					function ( $item ) use ( $field ) {
+						return $item->$field;
+					},
+					$list
+				);
+			}
+		);
+		Functions\expect( 'wp_prime_option_caches' )->once()->with( array( 'msls_1', 'msls_5' ) );
+		Functions\expect( 'get_option' )->twice()->andReturn( array( 'de_DE' => 11 ), array( 'de_DE' => 15 ) );
+		Functions\expect( 'switch_to_blog' )->once()->with( 2 );
+		Functions\expect( '_prime_post_caches' )->once()->with( array( 11, 15 ), false, false );
+		Functions\expect( 'restore_current_blog' )->once();
+
+		$this->expectNotToPerformAssertions();
+
+		$this->CustomColumnFactory()->prime_caches( 'top' );
+
+		unset( $GLOBALS['wp_query'] );
 	}
 }

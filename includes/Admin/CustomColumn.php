@@ -9,6 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Component\Component;
 use lloc\Msls\Options\Options;
+use lloc\Msls\Options\Post\Post;
 
 /**
  * Handling of existing/not existing translations in the backend listings of
@@ -32,6 +33,45 @@ class CustomColumn extends Main {
 		if ( ! empty( $post_type ) ) {
 			add_filter( "manage_{$post_type}_posts_columns", array( $this, 'th' ) );
 			add_action( "manage_{$post_type}_posts_custom_column", array( $this, 'td' ), 10, 2 );
+			add_action( 'manage_posts_extra_tablenav', array( $this, 'prime_caches' ) );
+		}
+	}
+
+	/**
+	 * Loads the options of the listed posts and their translations in one query per blog
+	 *
+	 * @param string $which
+	 */
+	public function prime_caches( $which ): void {
+		global $wp_query;
+
+		if ( 'top' !== $which || ! $wp_query instanceof \WP_Query || empty( $wp_query->posts ) ) {
+			return;
+		}
+
+		$names = array();
+		foreach ( wp_list_pluck( $wp_query->posts, 'ID' ) as $id ) {
+			$names[] = Post::PREFIX . Post::SEPARATOR . $id;
+		}
+
+		wp_prime_option_caches( $names );
+
+		$targets = array();
+		foreach ( $names as $name ) {
+			foreach ( (array) get_option( $name, array() ) as $language => $target_id ) {
+				$targets[ $language ][] = (int) $target_id;
+			}
+		}
+
+		foreach ( $this->collection->get() as $blog ) {
+			$language = $blog->get_language();
+			if ( empty( $targets[ $language ] ) ) {
+				continue;
+			}
+
+			switch_to_blog( $blog->userblog_id );
+			_prime_post_caches( $targets[ $language ], false, false );
+			restore_current_blog();
 		}
 	}
 
