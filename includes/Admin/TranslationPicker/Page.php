@@ -347,12 +347,7 @@ class Page {
 
 		$collection = msls_blog_collection();
 		$target     = $collection->get_current_blog();
-		$blogs      = array();
-		foreach ( $collection->get() as $blog ) {
-			if ( $collection->is_plugin_active( $blog->userblog_id ) ) {
-				$blogs[] = $blog;
-			}
-		}
+		$blogs      = $collection->get_plugin_active_blogs( true );
 
 		// With only one source available, treat it as pre-selected so the
 		// user lands straight on the list instead of a picker-of-one.
