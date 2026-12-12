@@ -2,8 +2,12 @@
 
 namespace lloc\MslsTests\Options\Tax;
 
+use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
+use lloc\Msls\Options\Options;
+use lloc\Msls\Options\Tax\Category;
 use lloc\Msls\Options\Tax\Term;
+use PHPUnit\Framework\Attributes\Test;
 use lloc\MslsTests\MslsUnitTestCase;
 
 use function Brain\Monkey\Functions;
@@ -80,5 +84,20 @@ final class TestTerm extends MslsUnitTestCase {
 		$test = $this->OptionsTaxTermFactory( 1 );
 
 		$this->assertSame( 'msls_term_42', $test->get_option_name() );
+	}
+
+	#[Test]
+	public function handle_rewrite_adds_the_base_check_once_per_class(): void {
+		( new \ReflectionProperty( Term::class, 'rewrite_handled' ) )->setValue( null, array() );
+
+		Functions\when( 'get_option' )->justReturn( array() );
+		$this->expectNotToPerformAssertions();
+
+		Filters\expectAdded( Options::MSLS_GET_POSTLINK_HOOK )->twice();
+
+		( new Term( 1 ) )->handle_rewrite();
+		( new Term( 2 ) )->handle_rewrite();
+		( new Category( 3 ) )->handle_rewrite();
+		( new Category( 4 ) )->handle_rewrite();
 	}
 }
