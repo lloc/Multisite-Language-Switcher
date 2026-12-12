@@ -1,4 +1,5 @@
 ## Unreleased
+* Fix: importing a featured image with "Linking" reused any attachment of the target blog with the same title, even an unrelated file such as another `image.jpg`. It now reuses only the attachment that an earlier import created from the same source image.
 * Change: WordPress 6.4 is the new minimum. The admin post list and the quick create load the translation links with `wp_prime_option_caches()`.
 * Add: the alternate links in `<head>` now include an `hreflang="x-default"` entry when a page exists in several languages. A new setting "hreflang x-default" under the advanced options chooses where it points: automatically to the main site of the network (or the first language when the main site has no translation), to a specific site, or nowhere. Use the same setting on every site of the network.
 * Note: `msls_output_get_alternate_links_default` now also runs for pages with several languages, and the array passed to `msls_output_get_alternate_links_arr` contains the `x-default` entry as its last item. Code that adds its own `x-default` through that filter keeps working: MSLS then drops its own entry, so there is never a second one.
