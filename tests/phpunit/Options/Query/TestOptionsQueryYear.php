@@ -6,6 +6,8 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Db\SqlCacher;
 use lloc\Msls\Options\Query\Year;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Functions;
 
@@ -22,15 +24,19 @@ final class TestOptionsQueryYear extends MslsUnitTestCase {
 		return new Year( $sql_cacher );
 	}
 
-	public function test_has_value_true(): void {
-		$this->assertTrue( $this->OptionsQueryYearFactory( 1998 )->has_value( 'de_DE' ) );
+	public static function dateProvider(): iterable {
+		yield 'queried date' => array( 1998, true );
+		yield 'no date' => array( 0, false );
 	}
 
-	public function test_has_value_false(): void {
-		$this->assertFalse( $this->OptionsQueryYearFactory( 0 )->has_value( 'de_DE' ) );
+	#[Test]
+	#[DataProvider( 'dateProvider' )]
+	public function has_value_depends_on_the_queried_date( int $year, bool $expected ): void {
+		$this->assertSame( $expected, $this->OptionsQueryYearFactory( $year )->has_value( 'de_DE' ) );
 	}
 
-	public function test_get_current_link_method(): void {
+	#[Test]
+	public function current_link_is_the_year_link(): void {
 		Functions\expect( 'get_year_link' )->once()->andReturn( 'https://msls.co/queried-year' );
 
 		$test = $this->OptionsQueryYearFactory( 2015 );

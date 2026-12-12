@@ -11,6 +11,7 @@ use lloc\Msls\Options\Options;
 use lloc\Msls\Options\Post\Post;
 use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestOutput extends MslsUnitTestCase {
 
@@ -31,10 +32,11 @@ final class TestOutput extends MslsUnitTestCase {
 		return new Output( $options, $collection );
 	}
 
-	public function test_get_method(): void {
+	#[Test]
+	public function get_without_blogs_gives_no_links(): void {
 		$test = $this->OutputFactory();
 
-		$this->assertEquals( array(), $test->get( 0 ) );
+		$this->assertSame( array(), $test->get( 0 ) );
 	}
 
 	/**
@@ -44,6 +46,10 @@ final class TestOutput extends MslsUnitTestCase {
 	private function expect_query_context( Collection $collection ): void {
 		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
 
+		$this->expect_single_post_context();
+	}
+
+	private function expect_single_post_context(): void {
 		$conditionals = array(
 			'is_admin',
 			'is_front_page',
@@ -69,9 +75,9 @@ final class TestOutput extends MslsUnitTestCase {
 	 * Columns: blogs keyed by blog ID, the x_default setting, the main site ID,
 	 * the filter the case expects to be applied (null where none is), the result.
 	 *
-	 * @return array<string, array{array<int, array<string, ?string>>, string, int, ?string, string}>
+	 * @return iterable<string, array{array<int, array<string, ?string>>, string, int, ?string, string}>
 	 */
-	public static function alternate_links_provider(): array {
+	public static function alternateLinksProvider(): iterable {
 		$de = array(
 			'alpha2'      => 'de',
 			'language'    => 'de_DE',
@@ -89,131 +95,130 @@ final class TestOutput extends MslsUnitTestCase {
 		$links = '<link rel="alternate" href="https://example.de/" hreflang="de" />' . PHP_EOL .
 			'<link rel="alternate" href="https://example.it/" hreflang="it" />';
 
-		return array(
-			'automatic, main site is x-default'     => array(
-				array(
-					2 => $de,
-					3 => $it,
+		yield 'automatic, main site is x-default' => array(
+			array(
+				2 => $de,
+				3 => $it,
+			),
+			'',
+			3,
+			'msls_output_get_alternate_links_arr',
+			$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+		);
+		yield 'automatic, no main site, first entry' => array(
+			array(
+				2 => $de,
+				3 => $it,
+			),
+			'',
+			1,
+			'msls_output_get_alternate_links_default',
+			$links . PHP_EOL . '<link rel="alternate" href="https://example.de/" hreflang="x-default" />',
+		);
+		yield 'chosen blog' => array(
+			array(
+				2 => $de,
+				3 => $it,
+			),
+			'2',
+			3,
+			'msls_output_get_alternate_links_default',
+			$links . PHP_EOL . '<link rel="alternate" href="https://example.de/" hreflang="x-default" />',
+		);
+		yield 'chosen blog without translation' => array(
+			array(
+				2 => $de,
+				3 => $it,
+			),
+			'7',
+			3,
+			'msls_output_get_alternate_links_arr',
+			$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+		);
+		yield 'switched off' => array(
+			array(
+				2 => $de,
+				3 => $it,
+			),
+			'none',
+			3,
+			'msls_output_get_alternate_links_arr',
+			$links,
+		);
+		yield 'a single blog prints nothing' => array(
+			array( 2 => $de ),
+			'',
+			1,
+			'msls_output_get_alternate_links_arr',
+			'',
+		);
+		yield 'same language twice, first one wins' => array(
+			array(
+				2 => $de,
+				4 => array(
+					'alpha2'      => 'de',
+					'language'    => 'de_DE',
+					'url'         => 'https://example.at/',
+					'description' => 'Deutsch (AT)',
 				),
-				'',
-				3,
-				'msls_output_get_alternate_links_arr',
-				$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+				3 => $it,
 			),
-			'automatic, no main site, first entry'  => array(
-				array(
-					2 => $de,
-					3 => $it,
+			'',
+			3,
+			'msls_output_get_alternate_links_arr',
+			'<link rel="alternate" href="https://example.de/" hreflang="de-DE" />' . PHP_EOL .
+			'<link rel="alternate" href="https://example.it/" hreflang="it" />' . PHP_EOL .
+			'<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+		);
+		yield 'duplicate leaves a single language' => array(
+			array(
+				2 => $de,
+				4 => array(
+					'alpha2'      => 'de',
+					'language'    => 'de_DE',
+					'url'         => 'https://example.at/',
+					'description' => 'Deutsch (AT)',
 				),
-				'',
-				1,
-				'msls_output_get_alternate_links_default',
-				$links . PHP_EOL . '<link rel="alternate" href="https://example.de/" hreflang="x-default" />',
 			),
-			'chosen blog'                           => array(
-				array(
-					2 => $de,
-					3 => $it,
+			'',
+			2,
+			'msls_output_get_alternate_links_arr',
+			'',
+		);
+		yield 'blog without an url' => array(
+			array(
+				2 => array(
+					'alpha2'   => 'de',
+					'language' => 'de_DE',
+					'url'      => null,
 				),
-				'2',
-				3,
-				'msls_output_get_alternate_links_default',
-				$links . PHP_EOL . '<link rel="alternate" href="https://example.de/" hreflang="x-default" />',
 			),
-			'chosen blog without translation'       => array(
-				array(
-					2 => $de,
-					3 => $it,
+			'',
+			1,
+			null,
+			'',
+		);
+		yield 'blog with an empty url' => array(
+			array(
+				2 => array(
+					'alpha2'   => 'de',
+					'language' => 'de_DE',
+					'url'      => '',
 				),
-				'7',
-				3,
-				'msls_output_get_alternate_links_arr',
-				$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
 			),
-			'switched off'                          => array(
-				array(
-					2 => $de,
-					3 => $it,
-				),
-				'none',
-				3,
-				'msls_output_get_alternate_links_arr',
-				$links,
-			),
-			'a single blog prints nothing'          => array(
-				array( 2 => $de ),
-				'',
-				1,
-				'msls_output_get_alternate_links_arr',
-				'',
-			),
-			'same language twice, first one wins'   => array(
-				array(
-					2 => $de,
-					4 => array(
-						'alpha2'      => 'de',
-						'language'    => 'de_DE',
-						'url'         => 'https://example.at/',
-						'description' => 'Deutsch (AT)',
-					),
-					3 => $it,
-				),
-				'',
-				3,
-				'msls_output_get_alternate_links_arr',
-				'<link rel="alternate" href="https://example.de/" hreflang="de-DE" />' . PHP_EOL .
-				'<link rel="alternate" href="https://example.it/" hreflang="it" />' . PHP_EOL .
-				'<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
-			),
-			'duplicate leaves a single language'    => array(
-				array(
-					2 => $de,
-					4 => array(
-						'alpha2'      => 'de',
-						'language'    => 'de_DE',
-						'url'         => 'https://example.at/',
-						'description' => 'Deutsch (AT)',
-					),
-				),
-				'',
-				2,
-				'msls_output_get_alternate_links_arr',
-				'',
-			),
-			'blog without an url'                   => array(
-				array(
-					2 => array(
-						'alpha2'   => 'de',
-						'language' => 'de_DE',
-						'url'      => null,
-					),
-				),
-				'',
-				1,
-				null,
-				'',
-			),
-			'blog with an empty url'                => array(
-				array(
-					2 => array(
-						'alpha2'   => 'de',
-						'language' => 'de_DE',
-						'url'      => '',
-					),
-				),
-				'',
-				1,
-				null,
-				'',
-			),
+			'',
+			1,
+			null,
+			'',
 		);
 	}
 
 	/**
 	 * @param array<int, array<string, ?string>> $blogs
 	 */
-	#[DataProvider( 'alternate_links_provider' )]
-	public function test_get_alternate_links( array $blogs, string $x_default, int $main_site, ?string $filter, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'alternateLinksProvider' )]
+	public function alternate_links_follow_the_x_default_setting( array $blogs, string $x_default, int $main_site, ?string $filter, string $expected ): void {
 		$objects = array();
 
 		foreach ( $blogs as $blog_id => $blog ) {
@@ -251,39 +256,38 @@ final class TestOutput extends MslsUnitTestCase {
 
 		$test = new Output( $options, $collection_for_output );
 
-		$this->assertEquals( $expected, $test->get_alternate_links() );
+		$this->assertSame( $expected, $test->get_alternate_links() );
 	}
 
 	/**
 	 * Columns: the x_default setting, the tag the callback returns, the result.
 	 *
-	 * @return array<string, array{string, ?string, string}>
+	 * @return iterable<string, array{string, ?string, string}>
 	 */
-	public static function x_default_filter_provider(): array {
+	public static function xDefaultFilterProvider(): iterable {
 		$links = '<link rel="alternate" href="https://example.de/" hreflang="de" />' . PHP_EOL .
 			'<link rel="alternate" href="https://example.it/" hreflang="it" />';
 
-		return array(
-			'filter beats "none"'           => array(
-				'none',
-				null,
-				$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
-			),
-			'filter gets the automatic tag' => array(
-				'2',
-				null,
-				$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
-			),
-			'filter replaces the tag'       => array(
-				'2',
-				'<link rel="alternate" href="https://example.com/" hreflang="x-default" />',
-				$links . PHP_EOL . '<link rel="alternate" href="https://example.com/" hreflang="x-default" />',
-			),
+		yield 'filter beats "none"' => array(
+			'none',
+			null,
+			$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+		);
+		yield 'filter gets the automatic tag' => array(
+			'2',
+			null,
+			$links . PHP_EOL . '<link rel="alternate" href="https://example.it/" hreflang="x-default" />',
+		);
+		yield 'filter replaces the tag' => array(
+			'2',
+			'<link rel="alternate" href="https://example.com/" hreflang="x-default" />',
+			$links . PHP_EOL . '<link rel="alternate" href="https://example.com/" hreflang="x-default" />',
 		);
 	}
 
-	#[DataProvider( 'x_default_filter_provider' )]
-	public function test_get_alternate_links_filter_short_circuits_setting( string $x_default, ?string $replacement, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'xDefaultFilterProvider' )]
+	public function alternate_links_default_filter_overrides_the_setting( string $x_default, ?string $replacement, string $expected ): void {
 		$de = \Mockery::mock( Blog::class );
 		$de->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
 		$de->shouldReceive( 'get_url' )->andReturn( 'https://example.de/' );
@@ -322,10 +326,11 @@ final class TestOutput extends MslsUnitTestCase {
 		$test = new Output( $options, \Mockery::mock( Collection::class ) );
 
 		$this->assertTrue( $test->has_x_default_filter() );
-		$this->assertEquals( $expected, $test->get_alternate_links() );
+		$this->assertSame( $expected, $test->get_alternate_links() );
 	}
 
-	public function test_get_alternate_links_default_filter_can_remove_x_default(): void {
+	#[Test]
+	public function alternate_links_default_filter_can_remove_x_default(): void {
 		$de = \Mockery::mock( Blog::class );
 		$de->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
 		$de->shouldReceive( 'get_url' )->andReturn( 'https://example.de/' );
@@ -354,7 +359,7 @@ final class TestOutput extends MslsUnitTestCase {
 
 		$test = new Output( $options, \Mockery::mock( Collection::class ) );
 
-		$this->assertEquals(
+		$this->assertSame(
 			'<link rel="alternate" href="https://example.de/" hreflang="de" />' . PHP_EOL .
 			'<link rel="alternate" href="https://example.it/" hreflang="it" />',
 			$test->get_alternate_links()
@@ -364,36 +369,35 @@ final class TestOutput extends MslsUnitTestCase {
 	/**
 	 * Columns: what the arr callback adds, the result after the links.
 	 *
-	 * @return array<string, array{string[], string}>
+	 * @return iterable<string, array{string[], string}>
 	 */
-	public static function own_x_default_provider(): array {
+	public static function ownXDefaultProvider(): iterable {
 		$own = '<link rel="alternate" href="https://example.it/" hreflang="x-default" />';
 
-		return array(
-			'callback adds x-default, attributes swapped' => array(
-				array( '<link rel="alternate" hreflang="x-default" href="https://example.de/" />' ),
-				'<link rel="alternate" hreflang="x-default" href="https://example.de/" />',
-			),
-			'callback adds x-default in single quotes'    => array(
-				array( "<link rel='alternate' hreflang='x-default' href='https://example.de/' />" ),
-				"<link rel='alternate' hreflang='x-default' href='https://example.de/' />",
-			),
-			'callback adds the same tag'                  => array(
-				array( $own ),
-				$own,
-			),
-			'callback adds another link only'             => array(
-				array( '<link rel="alternate" href="https://example.fr/" hreflang="fr" />' ),
-				$own . PHP_EOL . '<link rel="alternate" href="https://example.fr/" hreflang="fr" />',
-			),
+		yield 'callback adds x-default, attributes swapped' => array(
+			array( '<link rel="alternate" hreflang="x-default" href="https://example.de/" />' ),
+			'<link rel="alternate" hreflang="x-default" href="https://example.de/" />',
+		);
+		yield 'callback adds x-default in single quotes' => array(
+			array( "<link rel='alternate' hreflang='x-default' href='https://example.de/' />" ),
+			"<link rel='alternate' hreflang='x-default' href='https://example.de/' />",
+		);
+		yield 'callback adds the same tag' => array(
+			array( $own ),
+			$own,
+		);
+		yield 'callback adds another link only' => array(
+			array( '<link rel="alternate" href="https://example.fr/" hreflang="fr" />' ),
+			$own . PHP_EOL . '<link rel="alternate" href="https://example.fr/" hreflang="fr" />',
 		);
 	}
 
 	/**
 	 * @param string[] $added
 	 */
-	#[DataProvider( 'own_x_default_provider' )]
-	public function test_get_alternate_links_keeps_x_default_of_arr_callback( array $added, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'ownXDefaultProvider' )]
+	public function alternate_links_keep_the_x_default_of_an_arr_callback( array $added, string $expected ): void {
 		$de = \Mockery::mock( Blog::class );
 		$de->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
 		$de->shouldReceive( 'get_url' )->andReturn( 'https://example.de/' );
@@ -431,7 +435,7 @@ final class TestOutput extends MslsUnitTestCase {
 
 		$test = new Output( $options, \Mockery::mock( Collection::class ) );
 
-		$this->assertEquals(
+		$this->assertSame(
 			'<link rel="alternate" href="https://example.de/" hreflang="de" />' . PHP_EOL .
 			'<link rel="alternate" href="https://example.it/" hreflang="it" />' . PHP_EOL .
 			$expected,
@@ -439,17 +443,38 @@ final class TestOutput extends MslsUnitTestCase {
 		);
 	}
 
-	public function test___toString_no_translation(): void {
+	#[Test]
+	public function to_string_without_translation_gives_the_filtered_fallback(): void {
 		$expected = '<a href="https://example.com" title="Example">Example</a>';
 
 		Filters\expectApplied( 'msls_output_no_translation_found' )->once()->andReturn( $expected );
 
 		$test = $this->OutputFactory();
 
-		$this->assertEquals( $expected, strval( $test ) );
+		$this->assertSame( $expected, strval( $test ) );
 	}
 
-	public function test___toString_output(): void {
+	public static function switcherProvider(): iterable {
+		yield 'other blog links to its home page' => array(
+			false,
+			false,
+			'<a href="/" title="Deutsch"><img src="https://msls.co/wp-content/plugins/msls/flags/de.png" alt="de_DE"/> Deutsch</a>',
+		);
+		yield 'current blog is marked' => array(
+			true,
+			false,
+			'<a href="https://msls.co/de/testpage/" title="Deutsch" class="current_language" aria-current="page"><img src="https://msls.co/wp-content/plugins/msls/flags/de.png" alt="de_DE"/> Deutsch</a>',
+		);
+		yield 'msls_output_get replaces the link' => array(
+			true,
+			true,
+			'<a href="https://msls.co/de/testpage/" title="Deutsch"> <img src="https://msls.co/wp-content/plugins/msls/flags/de.png" alt="de_DE"/>Deutsch</a>',
+		);
+	}
+
+	#[Test]
+	#[DataProvider( 'switcherProvider' )]
+	public function to_string_renders_the_switcher_link( bool $is_current, bool $filtered, string $expected ): void {
 		$blog = \Mockery::mock( Blog::class );
 		$blog->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
 		$blog->shouldReceive( 'get_description' )->andReturn( 'Deutsch' );
@@ -459,96 +484,28 @@ final class TestOutput extends MslsUnitTestCase {
 
 		$collection = \Mockery::mock( Collection::class );
 		$collection->shouldReceive( 'get_filtered' )->andReturn( array( $blog ) );
-		$collection->shouldReceive( 'is_current_blog' )->andReturn( false );
+		$collection->shouldReceive( 'is_current_blog' )->andReturn( $is_current );
 
-		Functions\expect( 'is_admin' )->once()->andReturn( false );
-		Functions\expect( 'is_front_page' )->once()->andReturn( false );
-		Functions\expect( 'is_search' )->once()->andReturn( false );
-		Functions\expect( 'is_404' )->once()->andReturn( false );
-		Functions\expect( 'is_category' )->once()->andReturn( false );
-		Functions\expect( 'is_tag' )->once()->andReturn( false );
-		Functions\expect( 'is_tax' )->once()->andReturn( false );
-		Functions\expect( 'is_date' )->once()->andReturn( false );
-		Functions\expect( 'is_author' )->once()->andReturn( false );
-		Functions\expect( 'is_post_type_archive' )->once()->andReturn( false );
-		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
-		Functions\expect( 'get_option' )->once()->andReturn( array() );
-		Functions\expect( 'switch_to_blog' )->once();
-		Functions\expect( 'restore_current_blog' )->once();
-		Functions\expect( 'home_url' )->once()->andReturnFirstArg();
+		$this->expect_single_post_context();
 
-		$expected = '<a href="/" title="Deutsch"><img src="https://msls.co/wp-content/plugins/msls/flags/de.png" alt="de_DE"/> Deutsch</a>';
+		if ( $is_current ) {
+			Functions\expect( 'get_permalink' )->once()->andReturn( 'https://msls.co/de/testpage/' );
+		} else {
+			Functions\expect( 'switch_to_blog' )->once();
+			Functions\expect( 'restore_current_blog' )->once();
+			Functions\expect( 'home_url' )->once()->andReturnFirstArg();
+		}
 
-		$test = new Output( $options, $collection );
+		if ( $filtered ) {
+			Functions\expect( 'has_filter' )->once()->with( 'msls_output_get' )->andReturn( true );
+			Filters\expectApplied( 'msls_output_get' )->once()->andReturn( $expected );
+		}
 
-		$this->assertEquals( $expected, strval( $test ) );
+		$this->assertSame( $expected, strval( new Output( $options, $collection ) ) );
 	}
 
-	public function test___toString_current_blog(): void {
-		$blog = \Mockery::mock( Blog::class );
-		$blog->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
-		$blog->shouldReceive( 'get_description' )->andReturn( 'Deutsch' );
-
-		$options = \Mockery::mock( Options::class );
-		$options->shouldReceive( 'get_flag_url' )->once()->andReturn( 'https://msls.co/wp-content/plugins/msls/flags/de.png' );
-
-		$collection = \Mockery::mock( Collection::class );
-		$collection->shouldReceive( 'get_filtered' )->andReturn( array( $blog ) );
-		$collection->shouldReceive( 'is_current_blog' )->andReturn( true );
-
-		Functions\expect( 'is_admin' )->once()->andReturn( false );
-		Functions\expect( 'is_front_page' )->once()->andReturn( false );
-		Functions\expect( 'is_search' )->once()->andReturn( false );
-		Functions\expect( 'is_404' )->once()->andReturn( false );
-		Functions\expect( 'is_category' )->once()->andReturn( false );
-		Functions\expect( 'is_tag' )->once()->andReturn( false );
-		Functions\expect( 'is_tax' )->once()->andReturn( false );
-		Functions\expect( 'is_date' )->once()->andReturn( false );
-		Functions\expect( 'is_author' )->once()->andReturn( false );
-		Functions\expect( 'is_post_type_archive' )->once()->andReturn( false );
-		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
-		Functions\expect( 'get_option' )->once()->andReturn( array() );
-		Functions\expect( 'get_permalink' )->once()->andReturn( 'https://msls.co/de/testpage/' );
-
-		$expected = '<a href="https://msls.co/de/testpage/" title="Deutsch" class="current_language" aria-current="page"><img src="https://msls.co/wp-content/plugins/msls/flags/de.png" alt="de_DE"/> Deutsch</a>';
-
-		$this->assertEquals( $expected, strval( new Output( $options, $collection ) ) );
-	}
-
-	public function test___toString_filter(): void {
-		$blog = \Mockery::mock( Blog::class );
-		$blog->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
-		$blog->shouldReceive( 'get_description' )->andReturn( 'Deutsch' );
-
-		$options = \Mockery::mock( Options::class );
-		$options->shouldReceive( 'get_flag_url' )->once()->andReturn( 'https://msls.co/wp-content/plugins/msls/flags/de.png' );
-
-		$collection = \Mockery::mock( Collection::class );
-		$collection->shouldReceive( 'get_filtered' )->andReturn( array( $blog ) );
-		$collection->shouldReceive( 'is_current_blog' )->andReturn( true );
-
-		Functions\expect( 'is_admin' )->once()->andReturn( false );
-		Functions\expect( 'is_front_page' )->once()->andReturn( false );
-		Functions\expect( 'is_search' )->once()->andReturn( false );
-		Functions\expect( 'is_404' )->once()->andReturn( false );
-		Functions\expect( 'is_category' )->once()->andReturn( false );
-		Functions\expect( 'is_tag' )->once()->andReturn( false );
-		Functions\expect( 'is_tax' )->once()->andReturn( false );
-		Functions\expect( 'is_date' )->once()->andReturn( false );
-		Functions\expect( 'is_author' )->once()->andReturn( false );
-		Functions\expect( 'is_post_type_archive' )->once()->andReturn( false );
-		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
-		Functions\expect( 'get_option' )->once()->andReturn( array() );
-		Functions\expect( 'get_permalink' )->once()->andReturn( 'https://msls.co/de/testpage/' );
-		Functions\expect( 'has_filter' )->once()->with( 'msls_output_get' )->andReturn( true );
-
-		$expected = '<a href="https://msls.co/de/testpage/" title="Deutsch"> <img src="https://msls.co/wp-content/plugins/msls/flags/de.png" alt="de_DE"/>Deutsch</a>';
-		Filters\expectApplied( 'msls_output_get' )->once()->andReturn( $expected );
-
-		$this->assertEquals( $expected, strval( new Output( $options, $collection ) ) );
-	}
-
-	public function test_get_not_fulfilled(): void {
+	#[Test]
+	public function get_skips_blogs_without_translation_when_required(): void {
 		$blog = \Mockery::mock( Blog::class );
 		$blog->shouldReceive( 'get_language' )->once()->andReturn( 'de_DE' );
 
@@ -559,31 +516,22 @@ final class TestOutput extends MslsUnitTestCase {
 		$collection->shouldReceive( 'get_filtered' )->andReturn( array( $blog ) );
 		$collection->shouldReceive( 'is_current_blog' )->andReturn( false );
 
-		Functions\expect( 'is_admin' )->once()->andReturn( false );
-		Functions\expect( 'is_front_page' )->once()->andReturn( false );
-		Functions\expect( 'is_search' )->once()->andReturn( false );
-		Functions\expect( 'is_404' )->once()->andReturn( false );
-		Functions\expect( 'is_category' )->once()->andReturn( false );
-		Functions\expect( 'is_tag' )->once()->andReturn( false );
-		Functions\expect( 'is_tax' )->once()->andReturn( false );
-		Functions\expect( 'is_date' )->once()->andReturn( false );
-		Functions\expect( 'is_author' )->once()->andReturn( false );
-		Functions\expect( 'is_post_type_archive' )->once()->andReturn( false );
-		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
-		Functions\expect( 'get_option' )->once()->andReturn( array() );
+		$this->expect_single_post_context();
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 
-		$this->assertEquals( array(), ( new Output( $options, $collection ) )->get( 0, false, true ) );
+		$this->assertSame( array(), ( new Output( $options, $collection ) )->get( 0, false, true ) );
 	}
 
-	public function test_get_tags(): void {
+	#[Test]
+	public function get_tags_gives_an_array(): void {
 		$test = $this->OutputFactory();
 
 		$this->assertIsArray( $test->get_tags() );
 	}
 
-	public function test_set_tags(): void {
+	#[Test]
+	public function set_tags_is_fluent(): void {
 		Functions\expect( 'wp_parse_args' )->once()->andReturn( array() );
 
 		$test = $this->OutputFactory();
@@ -592,24 +540,23 @@ final class TestOutput extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return array<string, array{?class-string, bool, bool}>
+	 * @return iterable<string, array{?class-string, bool, bool}>
 	 */
-	public static function requirements_provider(): array {
-		return array(
-			'no data, translations optional'    => array( null, false, false ),
-			'no data, translations required'    => array( null, true, true ),
-			'options, translations optional'    => array( Options::class, false, false ),
-			'options, translations required'    => array( Options::class, true, false ),
-			'post options, optional'            => array( Post::class, false, false ),
-			'post options without translations' => array( Post::class, true, true ),
-		);
+	public static function requirementsProvider(): iterable {
+		yield 'no data, translations optional' => array( null, false, false );
+		yield 'no data, translations required' => array( null, true, true );
+		yield 'options, translations optional' => array( Options::class, false, false );
+		yield 'options, translations required' => array( Options::class, true, false );
+		yield 'post options, optional' => array( Post::class, false, false );
+		yield 'post options without translations' => array( Post::class, true, true );
 	}
 
 	/**
 	 * @param ?class-string $data_class
 	 */
-	#[DataProvider( 'requirements_provider' )]
-	public function test_is_requirements_not_fulfilled( ?string $data_class, bool $only_with_translation, bool $expected ): void {
+	#[Test]
+	#[DataProvider( 'requirementsProvider' )]
+	public function requirements_not_fulfilled_depends_on_data_and_translation_flag( ?string $data_class, bool $only_with_translation, bool $expected ): void {
 		$mydata = null;
 
 		if ( null !== $data_class ) {
@@ -623,7 +570,8 @@ final class TestOutput extends MslsUnitTestCase {
 		$this->assertSame( $expected, $test->is_requirements_not_fulfilled( $mydata, $only_with_translation, 'de_DE' ) );
 	}
 
-	public function test_get_skips_empty_url(): void {
+	#[Test]
+	public function get_skips_blogs_with_an_empty_url(): void {
 		$blog = \Mockery::mock( Blog::class );
 		$blog->shouldReceive( 'get_language' )->andReturn( 'de_DE' );
 		$blog->shouldReceive( 'get_description' )->andReturn( 'Deutsch' );
@@ -649,10 +597,11 @@ final class TestOutput extends MslsUnitTestCase {
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 
-		$this->assertEquals( array(), ( new Output( $options, $collection ) )->get( 0 ) );
+		$this->assertSame( array(), ( new Output( $options, $collection ) )->get( 0 ) );
 	}
 
-	public function test_init(): void {
+	#[Test]
+	public function init_is_deprecated_and_gives_an_output(): void {
 		Functions\expect( '_deprecated_function' )->once();
 
 		$options    = \Mockery::mock( Options::class );

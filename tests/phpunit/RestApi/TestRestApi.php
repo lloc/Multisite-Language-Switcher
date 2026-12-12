@@ -30,7 +30,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		}
 	}
 
-	public function test_check_permission_returns_true(): void {
+	#[Test]
+	public function check_permission_with_read_and_edit_rights_grants_access(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
@@ -43,7 +44,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertTrue( $api->check_permission( $request ) );
 	}
 
-	public function test_check_permission_no_read_access(): void {
+	#[Test]
+	public function check_permission_without_read_right_on_source_denies_access(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
@@ -55,7 +57,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertFalse( $api->check_permission( $request ) );
 	}
 
-	public function test_capability_filter_can_grant_access_without_read_cap(): void {
+	#[Test]
+	public function capability_filter_can_grant_access_without_read_right(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
@@ -75,7 +78,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertTrue( $api->check_permission( $request ) );
 	}
 
-	public function test_capability_filter_can_deny_access_with_default_caps(): void {
+	#[Test]
+	public function capability_filter_can_deny_access_with_default_rights(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
@@ -91,7 +95,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertFalse( $api->check_permission( $request ) );
 	}
 
-	public function test_check_permission_no_edit_access(): void {
+	#[Test]
+	public function check_permission_without_edit_right_on_target_denies_access(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 10 );
@@ -104,7 +109,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertFalse( $api->check_permission( $request ) );
 	}
 
-	public function test_create_translation_source_not_found(): void {
+	#[Test]
+	public function create_translation_with_missing_source_gives_error(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_post_id' )->andReturn( 999 );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
@@ -120,7 +126,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertInstanceOf( \WP_Error::class, $result );
 	}
 
-	public function test_create_translation_success(): void {
+	#[Test]
+	public function create_translation_inserts_and_links_the_draft(): void {
 		$source_post               = \Mockery::mock( \WP_Post::class );
 		$source_post->ID           = 10;
 		$source_post->post_title   = 'Hello World';
@@ -172,7 +179,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertEquals( 'Test Title', $data['post_title'] );
 	}
 
-	public function test_prefix_source_language(): void {
+	#[Test]
+	public function prefix_source_language_prepends_the_source_language_to_the_title(): void {
 		Functions\expect( 'get_blog_option' )->once()->andReturn( 'de_DE' );
 
 		$source_post               = \Mockery::mock( \WP_Post::class );
@@ -190,7 +198,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertEquals( 'Inhalt', $result['post_content'] );
 	}
 
-	public function test_prefix_source_language_is_removable(): void {
+	#[Test]
+	public function prefix_source_language_is_a_removable_static_callback(): void {
 		$this->assertTrue(
 			method_exists( RestApi::class, 'prefix_source_language' ),
 			'prefix_source_language must be a public static method for use with remove_filter'
@@ -201,7 +210,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertTrue( $reflection->isStatic() );
 	}
 
-	public function test_check_list_permission_denied_when_cannot_read_source(): void {
+	#[Test]
+	public function check_list_permission_without_read_right_on_source_denies_access(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
@@ -216,7 +226,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertFalse( $api->check_list_permission( $request ) );
 	}
 
-	public function test_check_list_permission_filter_can_grant_access(): void {
+	#[Test]
+	public function check_list_permission_filter_can_grant_access(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );
@@ -235,7 +246,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertTrue( $api->check_list_permission( $request ) );
 	}
 
-	public function test_list_untranslated_posts_returns_filtered_items(): void {
+	#[Test]
+	public function list_untranslated_posts_gives_the_matching_items(): void {
 		global $wpdb;
 		$wpdb          = \Mockery::mock( \WPDB::class );
 		$wpdb->options = 'wp_options';
@@ -283,7 +295,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertEquals( 'https://example.tld/?p=42', $data['items'][0]['view_url'] );
 	}
 
-	public function test_remember_source_blog_writes_user_meta(): void {
+	#[Test]
+	public function remember_source_blog_stores_it_for_the_user(): void {
 		Functions\expect( 'get_current_user_id' )->once()->andReturn( 7 );
 		Functions\expect( 'update_user_meta' )
 			->once()
@@ -294,7 +307,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertTrue( true );
 	}
 
-	public function test_remember_source_blog_skips_guest(): void {
+	#[Test]
+	public function remember_source_blog_skips_guests(): void {
 		Functions\expect( 'get_current_user_id' )->once()->andReturn( 0 );
 		Functions\expect( 'update_user_meta' )->never();
 
@@ -303,7 +317,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertTrue( true );
 	}
 
-	public function test_get_last_source_blog_id_returns_value(): void {
+	#[Test]
+	public function last_source_blog_id_comes_from_the_user_meta(): void {
 		Functions\expect( 'get_current_user_id' )->once()->andReturn( 7 );
 		Functions\expect( 'get_user_meta' )
 			->once()
@@ -313,7 +328,8 @@ final class TestRestApi extends MslsUnitTestCase {
 		$this->assertSame( 5, RestApi::get_last_source_blog_id() );
 	}
 
-	public function test_list_untranslated_posts_rejects_unknown_post_type(): void {
+	#[Test]
+	public function list_untranslated_posts_with_unknown_post_type_gives_error(): void {
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
 		$request->shouldReceive( 'get_param' )->with( 'target_blog_id' )->andReturn( 2 );

@@ -6,13 +6,15 @@ use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use lloc\Msls\Link\Link;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 use function Brain\Monkey\Filters;
 use function Brain\Monkey\Functions;
 
 final class TestLink extends MslsUnitTestCase {
 
-	public function test_create(): void {
+	#[Test]
+	public function create_with_filter_gives_the_filtered_link(): void {
 		Functions\expect( 'has_filter' )->once()->with( 'msls_link_create' )->andReturn( true );
 
 		$obj     = new Link();
@@ -25,25 +27,30 @@ final class TestLink extends MslsUnitTestCase {
 		$this->assertInstanceOf( Link::class, $obj );
 	}
 
-	public function test_get_types(): void {
+	#[Test]
+	public function get_types_lists_four_types(): void {
 		$this->assertCount( 4, Link::get_types() );
 	}
 
-	public function test_get_description(): void {
-		$this->assertEquals( 'Flag and description', Link::get_description() );
+	#[Test]
+	public function get_description_names_flag_and_description(): void {
+		$this->assertSame( 'Flag and description', Link::get_description() );
 	}
 
-	public function test_get_types_description(): void {
+	#[Test]
+	public function get_types_description_lists_four_descriptions(): void {
 		$this->assertCount( 4, Link::get_types_description() );
 	}
 
-	public function test_callback(): void {
-		$this->assertEquals( '{Test}', Link::callback( 'Test' ) );
+	#[Test]
+	public function callback_wraps_the_key_in_braces(): void {
+		$this->assertSame( '{Test}', Link::callback( 'Test' ) );
 	}
 
-	public function test_object2string_conversion(): void {
+	#[Test]
+	public function to_string_gives_the_template(): void {
 		$obj = Link::create( 0 );
 
-		$this->assertEquals( '<img src="{src}" alt="{alt}"/> {txt}', strval( $obj ) );
+		$this->assertSame( '<img src="{src}" alt="{alt}"/> {txt}', strval( $obj ) );
 	}
 }

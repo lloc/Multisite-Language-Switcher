@@ -8,6 +8,7 @@ use lloc\Msls\Frontend\Map\HrefLang;
 use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestHrefLang extends MslsUnitTestCase {
@@ -38,41 +39,33 @@ final class TestHrefLang extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return array<string, array{string, string}>
+	 * @return iterable<string, array{string, string}>
 	 */
-	public static function hreflang_provider(): array {
-		$locales = array(
-			'de_DE'        => 'de-DE',
-			'de_DE_formal' => 'de-DE',
-			'fr_FR'        => 'fr',
-			'es_ES'        => 'es',
-			'cat'          => 'cat',
-			'en_GB'        => 'en-GB',
-			'en_US'        => 'en-US',
-		);
-
-		$data = array();
-
-		foreach ( $locales as $locale => $expected ) {
-			$data[ $locale ] = array( $locale, $expected );
-		}
-
-		return $data;
+	public static function hreflangProvider(): iterable {
+		yield 'shared language keeps the region' => array( 'de_DE', 'de-DE' );
+		yield 'formal variant keeps the region' => array( 'de_DE_formal', 'de-DE' );
+		yield 'single French blog' => array( 'fr_FR', 'fr' );
+		yield 'single Spanish blog' => array( 'es_ES', 'es' );
+		yield 'locale without region' => array( 'cat', 'cat' );
+		yield 'British English' => array( 'en_GB', 'en-GB' );
+		yield 'American English' => array( 'en_US', 'en-US' );
 	}
 
-	#[DataProvider( 'hreflang_provider' )]
-	public function test_get( string $locale, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'hreflangProvider' )]
+	public function get_adds_the_region_only_for_languages_used_twice( string $locale, string $expected ): void {
 		$test = $this->HrefLangFactory();
 
-		$this->assertEquals( $expected, $test->get( $locale ) );
+		$this->assertSame( $expected, $test->get( $locale ) );
 	}
 
-	public function test_get_has_filter(): void {
+	#[Test]
+	public function get_with_filter_gives_the_filtered_value(): void {
 		Functions\when( 'has_filter' )->justReturn( true );
 		Filters\expectApplied( 'msls_head_hreflang' )->once()->with( 'en_US' )->andReturn( 'en-US' );
 
 		$test = $this->HrefLangFactory();
 
-		$this->assertEquals( 'en-US', $test->get( 'en_US' ) );
+		$this->assertSame( 'en-US', $test->get( 'en_US' ) );
 	}
 }

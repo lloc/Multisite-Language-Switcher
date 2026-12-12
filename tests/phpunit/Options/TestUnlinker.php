@@ -8,6 +8,8 @@ use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Unlinker;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestUnlinker extends MslsUnitTestCase {
 
@@ -103,7 +105,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		return new Unlinker( $collection );
 	}
 
-	public function test_init_builds_no_collection(): void {
+	#[Test]
+	public function init_adds_the_hooks_without_building_a_collection(): void {
 		Functions\expect( 'msls_blog_collection' )->never();
 
 		Actions\expectAdded( 'before_delete_post' )->once();
@@ -114,7 +117,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		Unlinker::init();
 	}
 
-	public function test_delete_post_keeps_the_remaining_translations_linked(): void {
+	#[Test]
+	public function delete_post_keeps_the_remaining_translations_linked(): void {
 		$this->db = array(
 			1 => array(
 				'msls_10' => array(
@@ -149,10 +153,20 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->assertSame( 1, $this->blog_id );
 	}
 
-	public function test_delete_post_removes_a_sibling_option_left_without_links(): void {
+	public static function singleSiblings(): iterable {
+		yield 'sibling left without links is removed' => array( 10, array() );
+		yield 'sibling linked to another post stays' => array( 11, array( 'msls_20' => array( 'en_US' => 11 ) ) );
+	}
+
+	/**
+	 * @param array<string, array<string, int>> $expected_sibling
+	 */
+	#[Test]
+	#[DataProvider( 'singleSiblings' )]
+	public function delete_post_removes_only_links_to_the_deleted_post( int $sibling_target, array $expected_sibling ): void {
 		$this->db = array(
 			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
-			2 => array( 'msls_20' => array( 'en_US' => 10 ) ),
+			2 => array( 'msls_20' => array( 'en_US' => $sibling_target ) ),
 		);
 
 		$this->unlinker()->delete_post( 10 );
@@ -160,30 +174,14 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->assertSame(
 			array(
 				1 => array(),
-				2 => array(),
+				2 => $expected_sibling,
 			),
 			$this->db
 		);
 	}
 
-	public function test_delete_post_leaves_a_sibling_linked_to_another_post_alone(): void {
-		$this->db = array(
-			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
-			2 => array( 'msls_20' => array( 'en_US' => 11 ) ),
-		);
-
-		$this->unlinker()->delete_post( 10 );
-
-		$this->assertSame(
-			array(
-				1 => array(),
-				2 => array( 'msls_20' => array( 'en_US' => 11 ) ),
-			),
-			$this->db
-		);
-	}
-
-	public function test_delete_post_while_switched_to_another_blog(): void {
+	#[Test]
+	public function delete_post_while_switched_unlinks_on_the_switched_blog(): void {
 		$this->db = array(
 			1 => array(
 				'msls_20' => array( 'de_DE' => 7 ),
@@ -223,7 +221,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->assertSame( 2, $this->blog_id );
 	}
 
-	public function test_delete_post_skips_revisions(): void {
+	#[Test]
+	public function delete_post_skips_revisions(): void {
 		$this->db = array(
 			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
 			2 => array( 'msls_20' => array( 'en_US' => 10 ) ),
@@ -237,7 +236,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->assertSame( $before, $this->db );
 	}
 
-	public function test_collection_is_resolved_on_first_use(): void {
+	#[Test]
+	public function collection_is_resolved_on_first_use(): void {
 		$collection = \Mockery::mock( Collection::class );
 		$collection->shouldReceive( 'get_object' )->once()->andReturn( null );
 
@@ -248,7 +248,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		( new Unlinker() )->delete_post( 10 );
 	}
 
-	public function test_delete_post_without_translations(): void {
+	#[Test]
+	public function delete_post_without_translations_switches_no_blog(): void {
 		Functions\expect( 'switch_to_blog' )->never();
 
 		$this->unlinker()->delete_post( 10 );
@@ -256,7 +257,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		$this->assertSame( array(), $this->db );
 	}
 
-	public function test_delete_term(): void {
+	#[Test]
+	public function delete_term_keeps_the_remaining_translations_linked(): void {
 		$this->db = array(
 			1 => array( 'msls_term_5' => array( 'de_DE' => 6 ) ),
 			2 => array(
@@ -278,7 +280,8 @@ final class TestUnlinker extends MslsUnitTestCase {
 		);
 	}
 
-	public function test_unlink_without_current_blog(): void {
+	#[Test]
+	public function delete_post_without_current_blog_changes_nothing(): void {
 		$this->db = array(
 			1 => array( 'msls_10' => array( 'de_DE' => 20 ) ),
 			2 => array( 'msls_20' => array( 'en_US' => 10 ) ),

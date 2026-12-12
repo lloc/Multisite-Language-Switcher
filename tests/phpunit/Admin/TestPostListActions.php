@@ -5,18 +5,21 @@ namespace lloc\MslsTests\Admin;
 use Brain\Monkey\Filters;
 use lloc\Msls\Admin\PostListActions;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestPostListActions extends MslsUnitTestCase {
 
-	public function test_show_button_defaults_to_true(): void {
-		Filters\expectApplied( 'msls_translation_picker_button' )->once()->with( true, 'post' )->andReturnFirstArg();
-
-		$this->assertTrue( PostListActions::show_button( 'post' ) );
+	public static function buttonFilterResults(): iterable {
+		yield 'filter keeps the default' => array( 'post', true );
+		yield 'filter turns the button off' => array( 'page', false );
 	}
 
-	public function test_show_button_can_be_filtered_off(): void {
-		Filters\expectApplied( 'msls_translation_picker_button' )->once()->with( true, 'page' )->andReturn( false );
+	#[Test]
+	#[DataProvider( 'buttonFilterResults' )]
+	public function show_button_follows_the_filter( string $post_type, bool $filtered ): void {
+		Filters\expectApplied( 'msls_translation_picker_button' )->once()->with( true, $post_type )->andReturn( $filtered );
 
-		$this->assertFalse( PostListActions::show_button( 'page' ) );
+		$this->assertSame( $filtered, PostListActions::show_button( $post_type ) );
 	}
 }

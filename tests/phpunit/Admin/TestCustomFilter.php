@@ -10,6 +10,7 @@ use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\Msls\Request\Fields;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestCustomFilter extends MslsUnitTestCase {
 
@@ -29,7 +30,8 @@ final class TestCustomFilter extends MslsUnitTestCase {
 		return new CustomFilter( $options, $collection );
 	}
 
-	public function test_execute_filter(): void {
+	#[Test]
+	public function execute_filter_without_request_does_nothing(): void {
 		$query = \Mockery::mock( 'WP_Query' );
 
 		$test = $this->CustomFilterFactory();
@@ -37,7 +39,8 @@ final class TestCustomFilter extends MslsUnitTestCase {
 		$this->assertFalse( $test->execute_filter( $query ) );
 	}
 
-	public function test_execute_filter_with_filter_input(): void {
+	#[Test]
+	public function execute_filter_with_blog_limits_the_query(): void {
 		global $wpdb;
 
 		$result = array(
@@ -61,7 +64,8 @@ final class TestCustomFilter extends MslsUnitTestCase {
 		$this->assertInstanceOf( '\WP_Query', $test->execute_filter( $query ) );
 	}
 
-	public function test_execute_filter_with_filter_but_no_blog(): void {
+	#[Test]
+	public function execute_filter_with_unknown_blog_does_nothing(): void {
 		Functions\expect( 'filter_has_var' )->once()->with( INPUT_GET, Fields::FIELD_MSLS_FILTER )->andReturn( true );
 		Functions\expect( 'filter_input' )->once()->andReturn( '2' );
 
@@ -71,7 +75,8 @@ final class TestCustomFilter extends MslsUnitTestCase {
 		$this->assertFalse( $test->execute_filter( $query ) );
 	}
 
-	public function test_add_filter(): void {
+	#[Test]
+	public function add_filter_preselects_the_requested_blog(): void {
 		Functions\expect( 'filter_has_var' )->once()->with( INPUT_GET, Fields::FIELD_MSLS_FILTER )->andReturn( true );
 		Functions\expect( 'filter_input' )->once()->andReturn( '1' );
 		Functions\expect( 'selected' )->once()->with( '1', '1', false )->andReturn( 'selected="selected"' );
@@ -84,7 +89,8 @@ final class TestCustomFilter extends MslsUnitTestCase {
 		$test->add_filter();
 	}
 
-	public function test_add_no_selected_blog(): void {
+	#[Test]
+	public function add_filter_without_request_selects_nothing(): void {
 		Functions\expect( 'selected' )->twice()->andReturn( '' );
 
 		Filters\expectApplied( 'msls_input_select_name' )->once()->andReturn( Fields::FIELD_MSLS_FILTER );

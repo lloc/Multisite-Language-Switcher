@@ -14,6 +14,7 @@ use lloc\Msls\Options\Options;
 use lloc\Msls\Options\Post\Post;
 use lloc\Msls\Request\Fields;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestMetaBox extends MslsUnitTestCase {
@@ -41,7 +42,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		return new MetaBox( $options, $collection );
 	}
 
-	public function test_init(): void {
+	#[Test]
+	public function init_adds_the_meta_box_and_save_hooks(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->andReturn( false );
 
@@ -58,47 +60,24 @@ final class TestMetaBox extends MslsUnitTestCase {
 		MetaBox::init();
 	}
 
-	public function test_suggest(): void {
-		$post     = \Mockery::mock( 'WP_Post' );
-		$post->ID = 42;
-
-		Functions\expect( 'filter_has_var' )->times( 3 )->andReturnTrue();
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 17 );
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 17 );
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_S, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 17 );
-		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_SOURCE_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 0 );
-		Functions\expect( 'get_post_stati' )->once()->andReturn( array( 'pending', 'draft', 'future' ) );
-		Functions\expect( 'get_the_title' )->once()->andReturn( 'Test' );
-		Functions\expect( 'get_posts' )->once()->andReturn( array( $post ) );
-		Functions\when( 'current_user_can' )->justReturn( true );
-		Functions\when( 'current_user_can_for_site' )->justReturn( true );
-		Functions\expect( 'switch_to_blog' )->once();
-		Functions\expect( 'restore_current_blog' )->once();
-		Functions\expect( 'wp_reset_postdata' )->once();
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-
-		Functions\expect( 'wp_die' )->once()->andReturnUsing(
-			function ( $output ) {
-				echo $output;
-			}
-		);
-
-		$this->expectOutputString( '[{"value":42,"label":"Test"}]' );
-
-		MetaBox::suggest();
+	public static function suggestProvider(): iterable {
+		yield 'numeric search' => array( 17, '17', '17', 0, 'Test' );
+		yield 'post search with source' => array( 2, 'post', 'test', 99, 'Test Post' );
 	}
 
-	public function test_suggest_applies_results_filter(): void {
+	#[Test]
+	#[DataProvider( 'suggestProvider' )]
+	public function suggest_filters_and_prints_the_matching_posts( int $blog_id, string $post_type, string $search, int $source_id, string $title ): void {
 		$post     = \Mockery::mock( 'WP_Post' );
 		$post->ID = 42;
 
 		Functions\expect( 'filter_has_var' )->times( 3 )->andReturnTrue();
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 2 );
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'post' );
-		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_S, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'test' );
-		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_SOURCE_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 99 );
+		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( $blog_id );
+		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( $post_type );
+		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_S, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( $search );
+		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_SOURCE_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( $source_id );
 		Functions\expect( 'get_post_stati' )->once()->andReturn( array( 'pending', 'draft', 'future' ) );
-		Functions\expect( 'get_the_title' )->once()->andReturn( 'Test Post' );
+		Functions\expect( 'get_the_title' )->once()->andReturn( $title );
 		Functions\expect( 'get_posts' )->once()->andReturn( array( $post ) );
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'current_user_can_for_site' )->justReturn( true );
@@ -112,22 +91,22 @@ final class TestMetaBox extends MslsUnitTestCase {
 			}
 		);
 
-		Filters\expectApplied( 'msls_meta_box_suggest_results' )->once()->with(
+		$results = array(
 			array(
-				array(
-					'value' => 42,
-					'label' => 'Test Post',
-				),
+				'value' => 42,
+				'label' => $title,
 			),
-			\Mockery::type( 'array' )
 		);
 
-		$this->expectOutputString( '[{"value":42,"label":"Test Post"}]' );
+		Filters\expectApplied( 'msls_meta_box_suggest_results' )->once()->with( $results, \Mockery::type( 'array' ) );
+
+		$this->expectOutputString( json_encode( $results ) );
 
 		MetaBox::suggest();
 	}
 
-	public function test_suggest_without_capability(): void {
+	#[Test]
+	public function suggest_without_capability_prints_an_empty_list(): void {
 		Functions\expect( 'filter_has_var' )->once()->andReturnTrue();
 		Functions\expect( 'filter_input' )->twice()->with( INPUT_POST, Fields::FIELD_BLOG_ID, FILTER_SANITIZE_NUMBER_INT )->andReturn( 3 );
 		Functions\expect( 'filter_input' )->once()->with( INPUT_POST, Fields::FIELD_POST_TYPE, FILTER_SANITIZE_FULL_SPECIAL_CHARS )->andReturn( 'post' );
@@ -150,7 +129,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		MetaBox::suggest();
 	}
 
-	public function test_get_suggested_fields_skips_unreadable_posts(): void {
+	#[Test]
+	public function get_suggested_fields_skips_unreadable_posts(): void {
 		$public     = \Mockery::mock( 'WP_Post' );
 		$public->ID = 1;
 		$draft      = \Mockery::mock( 'WP_Post' );
@@ -167,7 +147,7 @@ final class TestMetaBox extends MslsUnitTestCase {
 
 		$json = MetaBox::get_suggested_fields( new Json(), array() );
 
-		$this->assertEquals(
+		$this->assertSame(
 			array(
 				array(
 					'value' => 1,
@@ -178,35 +158,36 @@ final class TestMetaBox extends MslsUnitTestCase {
 		);
 	}
 
-	public function test_get_suggested_fields_no_posts(): void {
+	#[Test]
+	public function get_suggested_fields_without_posts_keeps_the_json(): void {
 		Functions\expect( 'wp_reset_postdata' )->once();
 		Functions\expect( 'get_posts' )->once()->andReturn( array() );
 
 		$json = \Mockery::mock( Json::class );
 		$args = array();
 
-		$this->assertEquals( $json, MetaBox::get_suggested_fields( $json, $args ) );
+		$this->assertSame( $json, MetaBox::get_suggested_fields( $json, $args ) );
 	}
 
 	/**
-	 * @return array<string, array{int, string, string}>
+	 * @return iterable<string, array{int, string, string}>
 	 */
-	public static function render_option_provider(): array {
-		return array(
-			'selected'     => array( 1, 'selected="selected"', '<option value="1" selected="selected">Test</option>' ),
-			'not selected' => array( 2, '', '<option value="1" >Test</option>' ),
-		);
+	public static function renderOptionProvider(): iterable {
+		yield 'selected' => array( 1, 'selected="selected"', '<option value="1" selected="selected">Test</option>' );
+		yield 'not selected' => array( 2, '', '<option value="1" >Test</option>' );
 	}
 
-	#[DataProvider( 'render_option_provider' )]
-	public function test_render_option( int $current, string $selected, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'renderOptionProvider' )]
+	public function render_option_marks_the_current_post_as_selected( int $current, string $selected, string $expected ): void {
 		Functions\expect( 'selected' )->once()->andReturn( $selected );
 		Functions\expect( 'get_the_title' )->once()->andReturn( 'Test' );
 
-		$this->assertEquals( $expected, $this->MetaBoxFactory()->render_option( 1, $current ) );
+		$this->assertSame( $expected, $this->MetaBoxFactory()->render_option( 1, $current ) );
 	}
 
-	public function test_render_options(): void {
+	#[Test]
+	public function render_options_renders_one_option_per_post(): void {
 		$post     = \Mockery::mock( 'WP_Post' );
 		$post->ID = 42;
 
@@ -217,21 +198,20 @@ final class TestMetaBox extends MslsUnitTestCase {
 
 		$test = $this->MetaBoxFactory();
 
-		$this->assertEquals( '<option value="42" selected="selected">A random title</option>', $test->render_options( 'post', 42 ) );
+		$this->assertSame( '<option value="42" selected="selected">A random title</option>', $test->render_options( 'post', 42 ) );
 	}
 
 	/**
-	 * @return array<string, array{bool, bool}>
+	 * @return iterable<string, array{bool, bool}>
 	 */
-	public static function add_provider(): array {
-		return array(
-			'content import and autocomplete on'  => array( true, true ),
-			'content import and autocomplete off' => array( false, false ),
-		);
+	public static function addProvider(): iterable {
+		yield 'content import and autocomplete on' => array( true, true );
+		yield 'content import and autocomplete off' => array( false, false );
 	}
 
-	#[DataProvider( 'add_provider' )]
-	public function test_add( $content_import, $autocomplete ) {
+	#[Test]
+	#[DataProvider( 'addProvider' )]
+	public function add_registers_the_meta_boxes_for_each_post_type( $content_import, $autocomplete ) {
 		$post_type = \Mockery::mock( \WP_Post_Type::class );
 		$post_type->shouldReceive( 'get' )->once()->andReturn( array( 'post', 'page' ) );
 
@@ -249,7 +229,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		)->add();
 	}
 
-	public function test_render_select_not_hierarchical(): void {
+	#[Test]
+	public function render_select_for_flat_post_type_renders_a_select_and_create_link(): void {
 		global $post;
 
 		$post     = \Mockery::mock( 'WP_Post' );
@@ -283,7 +264,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$this->MetaBoxFactory()->render_select();
 	}
 
-	public function test_render_select_hierarchical(): void {
+	#[Test]
+	public function render_select_for_hierarchical_post_type_renders_the_page_dropdown(): void {
 		global $post;
 
 		$post     = \Mockery::mock( 'WP_Post' );
@@ -320,17 +302,16 @@ final class TestMetaBox extends MslsUnitTestCase {
 	 * The numeric columns are Mockery invocation counts for the WordPress functions the
 	 * rendering calls, not domain data.
 	 *
-	 * @return array<string, array{array<string, int>, int, int, int, int, int, string}>
+	 * @return iterable<string, array{array<string, int>, int, int, int, int, int, string}>
 	 */
-	public static function render_input_provider(): array {
-		return array(
-			'existing translation renders an edit link' => array( array( 'de_DE' => 42 ), 1, 1, 0, 2, 1, '<ul><li class=""><label for="msls_title_" class="msls-icon-wrapper flag"><a title="Edit the translation in the de_DE-blog" href="edit-post-link"><span class="flag-icon flag-icon-de">de_DE</span></a>&nbsp;</label><input type="hidden" id="msls_id_" name="msls_input_de_DE" value="42"/><input class="msls_title" id="msls_title_" name="msls_title_" type="text" value="Test"/><a class="msls-edit-link" href="edit-post-link" target="_blank" title="Edit the translation in the de_DE-blog"><span class="dashicons dashicons-external"></span></a></li></ul><input type="hidden" name="msls_post_type" id="msls_post_type" value="page"/><input type="hidden" name="msls_action" id="msls_action" value="suggest_posts"/><input type="hidden" name="msls_source_id" id="msls_source_id" value="42"/>' ),
-			'missing translation renders a create link' => array( array( 'en_US' => 17 ), 0, 3, 2, 0, 3, '<ul><li class=""><label for="msls_title_" class="msls-icon-wrapper flag"><a title="Create a new translation in the de_DE-blog" href="admin-url-empty"><span class="flag-icon flag-icon-de">de_DE</span></a>&nbsp;</label><input type="hidden" id="msls_id_" name="msls_input_de_DE" value=""/><input class="msls_title" id="msls_title_" name="msls_title_" type="text" value=""/><a class="msls-create-new" href="admin-url-empty" target="_blank" title="Create a new translation in the de_DE-blog"><span class="dashicons dashicons-plus"></span></a></li></ul><input type="hidden" name="msls_post_type" id="msls_post_type" value="page"/><input type="hidden" name="msls_action" id="msls_action" value="suggest_posts"/><input type="hidden" name="msls_source_id" id="msls_source_id" value="42"/>' ),
-		);
+	public static function renderInputProvider(): iterable {
+		yield 'existing translation renders an edit link' => array( array( 'de_DE' => 42 ), 1, 1, 0, 2, 1, '<ul><li class=""><label for="msls_title_" class="msls-icon-wrapper flag"><a title="Edit the translation in the de_DE-blog" href="edit-post-link"><span class="flag-icon flag-icon-de">de_DE</span></a>&nbsp;</label><input type="hidden" id="msls_id_" name="msls_input_de_DE" value="42"/><input class="msls_title" id="msls_title_" name="msls_title_" type="text" value="Test"/><a class="msls-edit-link" href="edit-post-link" target="_blank" title="Edit the translation in the de_DE-blog"><span class="dashicons dashicons-external"></span></a></li></ul><input type="hidden" name="msls_post_type" id="msls_post_type" value="page"/><input type="hidden" name="msls_action" id="msls_action" value="suggest_posts"/><input type="hidden" name="msls_source_id" id="msls_source_id" value="42"/>' );
+		yield 'missing translation renders a create link' => array( array( 'en_US' => 17 ), 0, 3, 2, 0, 3, '<ul><li class=""><label for="msls_title_" class="msls-icon-wrapper flag"><a title="Create a new translation in the de_DE-blog" href="admin-url-empty"><span class="flag-icon flag-icon-de">de_DE</span></a>&nbsp;</label><input type="hidden" id="msls_id_" name="msls_input_de_DE" value=""/><input class="msls_title" id="msls_title_" name="msls_title_" type="text" value=""/><a class="msls-create-new" href="admin-url-empty" target="_blank" title="Create a new translation in the de_DE-blog"><span class="dashicons dashicons-plus"></span></a></li></ul><input type="hidden" name="msls_post_type" id="msls_post_type" value="page"/><input type="hidden" name="msls_action" id="msls_action" value="suggest_posts"/><input type="hidden" name="msls_source_id" id="msls_source_id" value="42"/>' );
 	}
 
-	#[DataProvider( 'render_input_provider' )]
-	public function test_render_input( $option, $the_title_times, $current_blog_id_times, $admin_url_times, $edit_post_link_times, $add_query_arg_times, $expected ) {
+	#[Test]
+	#[DataProvider( 'renderInputProvider' )]
+	public function render_input_renders_an_edit_or_create_link( $option, $the_title_times, $current_blog_id_times, $admin_url_times, $edit_post_link_times, $add_query_arg_times, $expected ) {
 		global $post;
 
 		$post     = \Mockery::mock( 'WP_Post' );
@@ -360,7 +341,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$this->MetaBoxFactory()->render_input();
 	}
 
-	public function test_render_select_only_one_blog(): void {
+	#[Test]
+	public function render_select_without_other_blogs_prints_a_hint(): void {
 		$options = \Mockery::mock( Options::class );
 
 		$collection = \Mockery::mock( Collection::class );
@@ -374,7 +356,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$test->render_select();
 	}
 
-	public function test_render_input_only_one_blog(): void {
+	#[Test]
+	public function render_input_without_other_blogs_prints_a_hint(): void {
 		$options = \Mockery::mock( Options::class );
 
 		$collection = \Mockery::mock( Collection::class );
@@ -388,7 +371,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$test->render_input();
 	}
 
-	public function test_set_no_request(): void {
+	#[Test]
+	public function set_without_request_does_nothing(): void {
 		Functions\expect( 'wp_is_post_revision' )->once()->andReturn( false );
 
 		$this->expectNotToPerformAssertions();
@@ -396,7 +380,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$this->MetaBoxFactory()->set( 13 );
 	}
 
-	public function test_set_with_request_current_user_cannot(): void {
+	#[Test]
+	public function set_without_edit_right_does_nothing(): void {
 		Functions\expect( 'wp_is_post_revision' )->once()->andReturn( false );
 		Functions\expect( 'filter_has_var' )->once()->with( INPUT_POST, Fields::FIELD_MSLS_NONCENAME )->andReturnTrue();
 		Functions\expect( 'wp_verify_nonce' )->once()->andReturnTrue();
@@ -406,7 +391,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$this->MetaBoxFactory()->set( 13 );
 	}
 
-	public function test_set_with_request(): void {
+	#[Test]
+	public function set_with_request_updates_the_links(): void {
 		Functions\expect( 'wp_is_post_revision' )->once()->andReturn( false );
 		Functions\expect( 'filter_has_var' )->once()->with( INPUT_POST, Fields::FIELD_MSLS_NONCENAME )->andReturnTrue();
 		Functions\expect( 'wp_verify_nonce' )->once()->andReturnTrue();
@@ -434,7 +420,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		}
 	}
 
-	public function test_maybe_set_linked_post() {
+	#[Test]
+	public function maybe_set_linked_post_adds_the_requested_post() {
 		$post = \Mockery::mock( 'WP_Post' );
 
 		$this->expect_linked_post_request( true );
@@ -448,10 +435,11 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$mydata = new Post();
 		$mydata = $test->maybe_set_linked_post( $mydata );
 
-		$this->assertEquals( 42, $mydata->de_DE );
+		$this->assertSame( 42, $mydata->de_DE );
 	}
 
-	public function test_maybe_set_linked_post_with_no_post() {
+	#[Test]
+	public function maybe_set_linked_post_with_missing_post_adds_nothing() {
 		$this->expect_linked_post_request( true );
 		Functions\expect( 'get_post' )->once()->andReturn( null );
 		Functions\expect( 'restore_current_blog' )->once();
@@ -466,7 +454,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$this->assertNull( $mydata->de_DE );
 	}
 
-	public function test_maybe_set_linked_post_with_no_blog_id() {
+	#[Test]
+	public function maybe_set_linked_post_without_blog_adds_nothing() {
 		$options = \Mockery::mock( Options::class );
 
 		$collection = \Mockery::mock( Collection::class );
@@ -483,7 +472,8 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$this->assertNull( $mydata->de_DE );
 	}
 
-	public function test_maybe_set_linked_post_with_mydata_already_set() {
+	#[Test]
+	public function maybe_set_linked_post_keeps_an_existing_link() {
 		$options = \Mockery::mock( Options::class );
 
 		$collection = \Mockery::mock( Collection::class );
@@ -497,6 +487,6 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$mydata->de_DE = 42;
 		$mydata        = $test->maybe_set_linked_post( $mydata );
 
-		$this->assertEquals( 42, $mydata->de_DE );
+		$this->assertSame( 42, $mydata->de_DE );
 	}
 }

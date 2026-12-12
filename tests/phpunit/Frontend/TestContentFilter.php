@@ -9,6 +9,7 @@ use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestContentFilter extends MslsUnitTestCase {
@@ -19,7 +20,8 @@ final class TestContentFilter extends MslsUnitTestCase {
 		Functions\when( 'get_query_var' )->justReturn( 0 );
 	}
 
-	public function test_init(): void {
+	#[Test]
+	public function init_adds_the_content_filter(): void {
 		$options = \Mockery::mock( Options::class );
 
 		Functions\expect( 'msls_options' )->once()->andReturn( $options );
@@ -33,20 +35,19 @@ final class TestContentFilter extends MslsUnitTestCase {
 	/**
 	 * The truth table of the three conditions that keep content_filter() from adding a hint.
 	 *
-	 * @return array<string, array{bool, bool, bool}>
+	 * @return iterable<string, array{bool, bool, bool}>
 	 */
-	public static function content_filter_provider(): array {
-		return array(
-			'front page, not singular, filter off' => array( true, false, false ),
-			'nothing enabled'                      => array( false, false, false ),
-			'singular, filter off'                 => array( false, true, false ),
-			'filter on, not singular'              => array( false, false, true ),
-			'front page, singular, filter on'      => array( true, true, true ),
-		);
+	public static function contentFilterConditions(): iterable {
+		yield 'front page, not singular, filter off' => array( true, false, false );
+		yield 'nothing enabled' => array( false, false, false );
+		yield 'singular, filter off' => array( false, true, false );
+		yield 'filter on, not singular' => array( false, false, true );
+		yield 'front page, singular, filter on' => array( true, true, true );
 	}
 
-	#[DataProvider( 'content_filter_provider' )]
-	public function test_content_filter_empty( bool $is_front_page, bool $is_singular, bool $is_content_filter ) {
+	#[Test]
+	#[DataProvider( 'contentFilterConditions' )]
+	public function content_filter_outside_singular_posts_or_when_off_keeps_the_content( bool $is_front_page, bool $is_singular, bool $is_content_filter ) {
 		Functions\when( 'is_front_page' )->justReturn( $is_front_page );
 		Functions\when( 'is_singular' )->justReturn( $is_singular );
 
@@ -55,58 +56,11 @@ final class TestContentFilter extends MslsUnitTestCase {
 
 		$test = new ContentFilter( $options );
 
-		$this->assertEquals( 'Test', $test->content_filter( 'Test' ) );
+		$this->assertSame( 'Test', $test->content_filter( 'Test' ) );
 	}
 
-	public function test_content_filter_one_link(): void {
-		$blog = \Mockery::mock( Blog::class );
-		$blog->shouldReceive( 'get_language' )->once()->andReturn( 'de_DE' );
-		$blog->shouldReceive( 'get_description' )->once()->andReturn( 'Deutsch' );
-
-		$collection = \Mockery::mock( Collection::class );
-		$collection->shouldReceive( 'get_filtered' )->once()->andReturn( array( $blog ) );
-		$collection->shouldReceive( 'is_current_blog' )->once()->andReturn( false );
-
-		$options = \Mockery::mock( Options::class );
-		$options->shouldReceive( 'is_content_filter' )->andReturn( true );
-		$options->shouldReceive( 'get_flag_url' )->once()->andReturn( 'https://msls.co/wp-content/plugins/msls/flags/de.png' );
-
-		$post              = \Mockery::mock( 'WP_Post' );
-		$post->post_status = 'publish';
-		$post->post_type   = 'post';
-
-		$post_object                        = \Mockery::mock( 'WP_Post_Type' );
-		$post_object->rewrite['with_front'] = true;
-
-		Functions\expect( 'get_post' )->once()->andReturn( $post );
-		Functions\expect( 'get_post_type_object' )->once()->andReturn( $post_object );
-		Functions\expect( 'is_front_page' )->twice()->andReturn( false );
-		Functions\expect( 'is_admin' )->once()->andReturn( false );
-		Functions\expect( 'is_search' )->once()->andReturn( false );
-		Functions\expect( 'is_404' )->once()->andReturn( false );
-		Functions\expect( 'is_category' )->once()->andReturn( false );
-		Functions\expect( 'is_tag' )->once()->andReturn( false );
-		Functions\expect( 'is_tax' )->once()->andReturn( false );
-		Functions\expect( 'is_date' )->once()->andReturn( false );
-		Functions\expect( 'is_author' )->once()->andReturn( false );
-		Functions\expect( 'is_post_type_archive' )->once()->andReturn( false );
-		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
-		Functions\expect( 'get_option' )->once()->andReturn( array( 'de_DE' => 42 ) );
-		Functions\expect( 'is_singular' )->once()->andReturn( true );
-		Functions\expect( 'msls_options' )->once()->andReturn( $options );
-		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
-		Functions\expect( 'get_permalink' )->once()->andReturn( 'https://msls.co/testpage/' );
-		Functions\expect( 'switch_to_blog' )->once();
-		Functions\expect( 'restore_current_blog' )->once();
-
-		$test = new ContentFilter( $options );
-
-		$content  = '<p>Test>/p>';
-		$expected = '<p>Test>/p><p id="msls">This post is also available in <a href="https://msls.co/testpage/" title="Deutsch">Deutsch</a>.</p>';
-		$this->assertEquals( $expected, $test->content_filter( $content ) );
-	}
-
-	public function test_content_filter_zero_links(): void {
+	#[Test]
+	public function content_filter_without_translations_keeps_the_content(): void {
 		$collection = \Mockery::mock( Collection::class );
 		$collection->shouldReceive( 'get_filtered' )->once()->andReturn( array() );
 
@@ -129,10 +83,11 @@ final class TestContentFilter extends MslsUnitTestCase {
 
 		$content  = '<p>Test>/p>';
 		$expected = '<p>Test>/p>';
-		$this->assertEquals( $expected, $test->content_filter( $content ) );
+		$this->assertSame( $expected, $test->content_filter( $content ) );
 	}
 
-	public function test_content_filter_more_links(): void {
+	#[Test]
+	public function content_filter_lists_all_translations(): void {
 		$a = \Mockery::mock( Blog::class );
 		$a->shouldReceive( 'get_language' )->once()->andReturn( 'it_IT' );
 		$a->shouldReceive( 'get_description' )->once()->andReturn( 'Italiano' );
@@ -195,10 +150,17 @@ final class TestContentFilter extends MslsUnitTestCase {
 
 		$content  = '<p>Test>/p>';
 		$expected = '<p>Test>/p><p id="msls">This post is also available in <a href="https://msls.co/de/testpage/" title="Italiano">Italiano</a>, <a href="https://msls.co/de/testpage/" title="Deutsch">Deutsch</a> and <a href="https://msls.co/de/testpage/" title="Français">Français</a>.</p>';
-		$this->assertEquals( $expected, $test->content_filter( $content ) );
+		$this->assertSame( $expected, $test->content_filter( $content ) );
 	}
 
-	public function test_content_filter_with_filter(): void {
+	public static function oneLinkTexts(): iterable {
+		yield 'built-in text' => array( false );
+		yield 'filtered text' => array( true );
+	}
+
+	#[Test]
+	#[DataProvider( 'oneLinkTexts' )]
+	public function content_filter_appends_the_hint_for_one_translation( bool $filtered ): void {
 		$blog = \Mockery::mock( Blog::class );
 		$blog->shouldReceive( 'get_language' )->once()->andReturn( 'de_DE' );
 		$blog->shouldReceive( 'get_description' )->once()->andReturn( 'Deutsch' );
@@ -236,18 +198,18 @@ final class TestContentFilter extends MslsUnitTestCase {
 		Functions\expect( 'msls_options' )->once()->andReturn( $options );
 		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
 		Functions\expect( 'get_permalink' )->once()->andReturn( 'https://msls.co/testpage/' );
-		Functions\expect( 'has_filter' )->once()->with( 'msls_filter_string' )->andReturn( true );
+		Functions\expect( 'has_filter' )->once()->with( 'msls_filter_string' )->andReturn( $filtered );
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 
 		$test = new ContentFilter( $options );
 
-		$content = '<p>Test>/p>';
-		$filter  = 'This post is also available in <a href="https://msls.co/testpage/" title="Deutsch">Deutsch</a>.';
+		$text = 'This post is also available in <a href="https://msls.co/testpage/" title="Deutsch">Deutsch</a>.';
 
-		Filters\expectApplied( 'msls_filter_string' )->once()->andReturn( $filter );
+		if ( $filtered ) {
+			Filters\expectApplied( 'msls_filter_string' )->once()->andReturn( $text );
+		}
 
-		$expected = '<p>Test>/p><p id="msls">' . $filter . '</p>';
-		$this->assertEquals( $expected, $test->content_filter( $content ) );
+		$this->assertSame( '<p>Test>/p><p id="msls">' . $text . '</p>', $test->content_filter( '<p>Test>/p>' ) );
 	}
 }

@@ -19,14 +19,16 @@ final class TestLanguageArray extends MslsUnitTestCase {
 		return new LanguageArray( $arr );
 	}
 
-	public function test_get_val(): void {
+	#[Test]
+	public function get_val_gives_zero_for_rejected_entries(): void {
 		$obj = $this->MslsLanguageArrayFactory();
 
 		$this->assertEquals( 1, $obj->get_val( 'it' ) );
 		$this->assertEquals( 0, $obj->get_val( 'fr_FR' ) );
 	}
 
-	public function test_get_arr(): void {
+	#[Test]
+	public function get_arr_leaves_out_the_given_language(): void {
 		$obj = $this->MslsLanguageArrayFactory();
 
 		$this->assertEquals(
@@ -39,7 +41,8 @@ final class TestLanguageArray extends MslsUnitTestCase {
 		$this->assertEquals( array( 'it' => 1 ), $obj->get_arr( 'de_DE' ) );
 	}
 
-	public function test_set(): void {
+	#[Test]
+	public function set_adds_a_valid_entry(): void {
 		$obj = $this->MslsLanguageArrayFactory();
 
 		$this->assertEquals(

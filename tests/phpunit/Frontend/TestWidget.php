@@ -8,11 +8,13 @@ use lloc\Msls\Frontend\Widget;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestWidget extends MslsUnitTestCase {
 
-	public function test_init(): void {
+	#[Test]
+	public function init_registers_the_widget(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->once()->andReturn( false );
 
@@ -24,7 +26,8 @@ final class TestWidget extends MslsUnitTestCase {
 		Widget::init();
 	}
 
-	public function test_widget(): void {
+	#[Test]
+	public function widget_without_translations_prints_the_notice(): void {
 		$arr = array(
 			'before_widget' => '<div>',
 			'after_widget'  => '</div>',
@@ -50,30 +53,30 @@ final class TestWidget extends MslsUnitTestCase {
 	/**
 	 * The last column is the Mockery invocation count for wp_strip_all_tags().
 	 *
-	 * @return array<string, array{array<string, string>, array<string, string>, array<string, string>, int}>
+	 * @return iterable<string, array{array<string, string>, array<string, string>, array<string, string>, int}>
 	 */
-	public static function update_provider(): array {
-		return array(
-			'no title in either instance' => array( array(), array(), array(), 0 ),
-			'title added'                 => array( array( 'title' => 'abc' ), array(), array( 'title' => 'abc' ), 1 ),
-			'title replaced'              => array( array( 'title' => 'xyz' ), array( 'title' => 'abc' ), array( 'title' => 'xyz' ), 1 ),
-		);
+	public static function instanceUpdates(): iterable {
+		yield 'no title in either instance' => array( array(), array(), array(), 0 );
+		yield 'title added' => array( array( 'title' => 'abc' ), array(), array( 'title' => 'abc' ), 1 );
+		yield 'title replaced' => array( array( 'title' => 'xyz' ), array( 'title' => 'abc' ), array( 'title' => 'xyz' ), 1 );
 	}
 
-	#[DataProvider( 'update_provider' )]
-	public function test_update( array $new_instance, array $old_instance, array $expected, int $times ): void {
+	#[Test]
+	#[DataProvider( 'instanceUpdates' )]
+	public function update_strips_and_keeps_the_new_title( array $new_instance, array $old_instance, array $expected, int $times ): void {
 		Functions\expect( 'wp_strip_all_tags' )->times( $times )->andReturnFirstArg();
 
 		$result = ( new Widget() )->update( $new_instance, $old_instance );
-		$this->assertEquals( $expected, $result );
+		$this->assertSame( $expected, $result );
 	}
 
-	public function test_form(): void {
+	#[Test]
+	public function form_prints_the_title_field(): void {
 		$expected = '<p><label for="field-id-title">Title:</label> <input class="widefat" id="field-id-title" name="field-name-title" type="text" value="" /></p>';
 
 		$this->expectOutputString( $expected );
 
 		$result = ( new Widget() )->form( array() );
-		$this->assertEquals( $expected, $result );
+		$this->assertSame( $expected, $result );
 	}
 }
