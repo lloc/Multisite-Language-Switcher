@@ -26,7 +26,7 @@ final class Checkbox extends Component {
 	 * @param string $value
 	 */
 	public function __construct( string $key, ?string $value ) {
-		$this->key      = esc_attr( $key );
+		$this->key      = $key;
 		$this->selected = checked( 1, $value, false );
 	}
 
