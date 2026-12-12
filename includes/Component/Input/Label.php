@@ -26,14 +26,14 @@ final class Label extends Component {
 	 * @param string $text
 	 */
 	public function __construct( string $key, string $text ) {
-		$this->key  = esc_attr( $key );
-		$this->text = esc_html( $text );
+		$this->key  = $key;
+		$this->text = $text;
 	}
 
 	/**
 	 * @return string
 	 */
 	public function render(): string {
-		return sprintf( '<label for="%1$s">%2$s</label>', esc_html( $this->key ), esc_html( $this->text ) );
+		return sprintf( '<label for="%1$s">%2$s</label>', esc_attr( $this->key ), esc_html( $this->text ) );
 	}
 }

@@ -44,7 +44,7 @@ final class Option extends Component {
 		return sprintf(
 			'<option value="%1$s" %2$s>%3$s</option>',
 			esc_attr( $this->key ),
-			esc_attr( $this->selected ),
+			$this->selected, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- selected() returns a fixed attribute.
 			esc_html( $this->value )
 		);
 	}

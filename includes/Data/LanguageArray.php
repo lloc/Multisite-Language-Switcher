@@ -13,7 +13,7 @@ class LanguageArray {
 	/**
 	 * @var array<string, int>
 	 */
-	protected array $arr;
+	protected array $arr = array();
 
 	/**
 	 * Constructor
