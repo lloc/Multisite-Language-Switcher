@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestMetaBox extends MslsUnitTestCase {
 
-	private function MetaBoxFactory(): MetaBox {
+	private function MetaBoxFactory( array $props = array() ): MetaBox {
 		Functions\when( 'plugin_dir_path' )->justReturn( dirname( __DIR__, 3 ) . '/' );
 
 		$blog = \Mockery::mock( Blog::class );
@@ -26,6 +26,11 @@ final class TestMetaBox extends MslsUnitTestCase {
 
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'get_icon_type' )->andReturn( 'flag' );
+
+		$options->activate_quick_create = false;
+		foreach ( $props as $name => $value ) {
+			$options->$name = $value;
+		}
 
 		$collection = \Mockery::mock( Collection::class );
 		$collection->shouldReceive( 'get' )->andReturn( array( $blog ) );
@@ -227,20 +232,21 @@ final class TestMetaBox extends MslsUnitTestCase {
 
 	#[DataProvider( 'add_provider' )]
 	public function test_add( $content_import, $autocomplete ) {
-		$options                          = \Mockery::mock( Options::class );
-		$options->activate_content_import = $content_import;
-		$options->activate_autocomplete   = $autocomplete;
-
 		$post_type = \Mockery::mock( \WP_Post_Type::class );
 		$post_type->shouldReceive( 'get' )->once()->andReturn( array( 'post', 'page' ) );
 
-		Functions\expect( 'add_meta_box' )->atLeast()->once();
-		Functions\expect( 'msls_options' )->atLeast()->once()->andReturn( $options );
+		Functions\expect( 'add_meta_box' )->times( $content_import ? 4 : 2 );
 		Functions\expect( 'msls_post_type' )->once()->andReturn( $post_type );
+		Actions\expectAdded( 'admin_footer' )->times( $content_import ? 1 : 0 );
 
 		$this->expectNotToPerformAssertions();
 
-		$this->MetaBoxFactory()->add();
+		$this->MetaBoxFactory(
+			array(
+				'activate_content_import' => $content_import,
+				'activate_autocomplete'   => $autocomplete,
+			)
+		)->add();
 	}
 
 	public function test_render_select_not_hierarchical(): void {
@@ -249,14 +255,10 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$post     = \Mockery::mock( 'WP_Post' );
 		$post->ID = 42;
 
-		$options                        = \Mockery::mock( Options::class );
-		$options->activate_quick_create = false;
-
 		$post_type = \Mockery::mock( PostType::class );
 		$post_type->shouldReceive( 'is_taxonomy' )->once()->andReturnFalse();
 
 		Functions\expect( 'msls_content_types' )->once()->andReturn( $post_type );
-		Functions\expect( 'msls_options' )->once()->andReturn( $options );
 
 		$wp_post_type               = \Mockery::mock( \WP_Post_Type::class );
 		$wp_post_type->hierarchical = false;
@@ -334,15 +336,11 @@ final class TestMetaBox extends MslsUnitTestCase {
 		$post     = \Mockery::mock( 'WP_Post' );
 		$post->ID = 42;
 
-		$options                        = \Mockery::mock( Options::class );
-		$options->activate_quick_create = false;
-
 		$post_type = \Mockery::mock( PostType::class );
 		$post_type->shouldReceive( 'is_taxonomy' )->once()->andReturnFalse();
 		$post_type->shouldReceive( 'get_request' )->never();
 
 		Functions\expect( 'msls_content_types' )->once()->andReturn( $post_type );
-		Functions\expect( 'msls_options' )->atMost()->times( 1 )->andReturn( $options );
 
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
