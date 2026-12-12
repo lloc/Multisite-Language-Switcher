@@ -19,15 +19,11 @@ class Classic extends PostTag {
 	const MSLS_ADD_INPUT_ACTION  = 'msls_post_tag_classic_add_input';
 
 	/**
-	 * Add the input fields to the add-screen of the taxonomies
+	 * Returns the title and item format of the add-screen
 	 *
-	 * @param string $taxonomy
+	 * @return array{0: string, 1: string}
 	 */
-	public function add_input( string $taxonomy ): void {
-		if ( did_action( self::MSLS_ADD_INPUT_ACTION ) ) {
-			return;
-		}
-
+	protected function get_add_formats(): array {
 		$title_format = '<h3>%s</h3>';
 
 		$item_format = '<label for="msls_input_%1$s">%2$s</label>
@@ -36,24 +32,15 @@ class Classic extends PostTag {
 			%3$s
 			</select>';
 
-		echo '<div class="form-field">';
-		$this->the_input( null, $title_format, $item_format );
-		echo '</div>';
-
-		do_action( self::MSLS_ADD_INPUT_ACTION, $taxonomy ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
+		return array( $title_format, $item_format );
 	}
 
 	/**
-	 * Add the input fields to the edit-screen of the taxonomies
+	 * Returns the title and item format of the edit-screen
 	 *
-	 * @param \WP_Term $tag
-	 * @param string   $taxonomy
+	 * @return array{0: string, 1: string}
 	 */
-	public function edit_input( \WP_Term $tag, string $taxonomy ): void {
-		if ( did_action( self::MSLS_EDIT_INPUT_ACTION ) ) {
-			return;
-		}
-
+	protected function get_edit_formats(): array {
 		$title_format = '<tr>
 			<th colspan="2">
 			<strong>%s</strong>
@@ -70,9 +57,7 @@ class Classic extends PostTag {
 			</select></td>
 			</tr>';
 
-		$this->the_input( $tag, $title_format, $item_format );
-
-		do_action( self::MSLS_EDIT_INPUT_ACTION, $tag, $taxonomy ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- constant value is already prefixed with "msls_".
+		return array( $title_format, $item_format );
 	}
 
 	/**
