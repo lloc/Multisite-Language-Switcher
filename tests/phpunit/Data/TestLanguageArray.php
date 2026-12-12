@@ -4,6 +4,7 @@ namespace lloc\MslsTests\Data;
 
 use lloc\Msls\Data\LanguageArray;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestLanguageArray extends MslsUnitTestCase {
 
@@ -56,6 +57,19 @@ final class TestLanguageArray extends MslsUnitTestCase {
 				'fr_FR' => 3,
 			),
 			$obj->get_arr()
+		);
+	}
+
+	#[Test]
+	public function get_arr_without_valid_input_gives_empty_array(): void {
+		$this->assertSame(
+			array(),
+			( new LanguageArray(
+				array(
+					'x'     => 1,
+					'de_DE' => 0,
+				)
+			) )->get_arr()
 		);
 	}
 }
