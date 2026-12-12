@@ -42,19 +42,10 @@ class Month extends Query {
 	}
 
 	/**
-	 * Check if the array has a non-empty item which has $language as a key
-	 *
-	 * @param string $language
-	 *
-	 * @return bool
+	 * @return int
 	 */
-	public function has_value( string $language ): bool {
-		if ( ! isset( $this->arr[ $language ] ) ) {
-			$this->arr[ $language ] = ( new MonthPostsCounterQuery( $this->sql_cache ) )( $this->year, $this->monthnum );
-
-		}
-
-		return (bool) $this->arr[ $language ];
+	protected function count_posts(): int {
+		return ( new MonthPostsCounterQuery( $this->sql_cache ) )( $this->year, $this->monthnum );
 	}
 
 	/**

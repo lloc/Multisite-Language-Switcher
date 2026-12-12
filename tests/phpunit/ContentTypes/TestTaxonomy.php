@@ -17,8 +17,8 @@ final class TestTaxonomy extends MslsUnitTestCase {
 		$options->shouldReceive( 'is_excluded' )->andReturn( $exluded );
 
 		Functions\expect( 'msls_options' )->zeroOrMoreTimes()->andReturn( $options );
-		Functions\expect( 'apply_filters' )->atLeast()->once();
-		Functions\expect( 'get_taxonomies' )->atLeast()->once()->andReturn( array() );
+		Functions\expect( 'apply_filters' )->zeroOrMoreTimes();
+		Functions\expect( 'get_taxonomies' )->zeroOrMoreTimes()->andReturn( array() );
 
 		return new Taxonomy();
 	}

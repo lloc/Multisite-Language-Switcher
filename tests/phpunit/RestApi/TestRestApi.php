@@ -244,6 +244,7 @@ final class TestRestApi extends MslsUnitTestCase {
 
 		Functions\when( 'wp_cache_get' )->justReturn( false );
 		Functions\when( 'wp_cache_set' )->justReturn( true );
+		Functions\when( 'get_current_blog_id' )->justReturn( 2 );
 
 		$request = \Mockery::mock( \WP_REST_Request::class );
 		$request->shouldReceive( 'get_param' )->with( 'source_blog_id' )->andReturn( 1 );
@@ -256,7 +257,7 @@ final class TestRestApi extends MslsUnitTestCase {
 		Functions\expect( 'post_type_exists' )->once()->with( 'post' )->andReturn( true );
 		Functions\expect( 'restore_current_blog' )->once();
 
-		$post                = new \stdClass();
+		$post                = \Mockery::mock( \WP_Post::class );
 		$post->ID            = 42;
 		$post->post_status   = 'publish';
 		$post->post_date_gmt = '2026-04-20 12:00:00';

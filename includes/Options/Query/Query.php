@@ -66,12 +66,32 @@ class Query extends Options {
 		return new $query_class( $sql_cache );
 	}
 
+	/**
+	 * Check if the array has a non-empty item which has $language as a key
+	 *
+	 * @param string $language
+	 *
+	 * @return bool
+	 */
+	public function has_value( string $language ): bool {
+		if ( ! isset( $this->arr[ $language ] ) ) {
+			$this->arr[ $language ] = $this->count_posts();
+		}
+
+		return (bool) $this->arr[ $language ];
+	}
+
+	/**
+	 * Number of posts of the queried archive
+	 *
+	 * @return int
+	 */
+	protected function count_posts(): int {
+		return 0;
+	}
+
 	public function get_permalink( string $language ): string {
-		return (string) apply_filters(
-			'msls_options_get_permalink',
-			$this->get_postlink( $language ),
-			$language
-		);
+		return $this->get_translation_permalink( $language );
 	}
 
 	/**

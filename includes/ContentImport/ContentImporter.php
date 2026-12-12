@@ -13,6 +13,7 @@ use lloc\Msls\ContentImport\Importers\Map;
 use lloc\Msls\ContentImport\Importers\WithRequestPostAttributes;
 use lloc\Msls\Options\Post\Post;
 use lloc\Msls\Registry\Instance;
+use lloc\Msls\Request\Fields;
 use lloc\Msls\RestApi\Request;
 
 /**
@@ -165,20 +166,16 @@ class ContentImporter extends Instance {
 	 * @return bool
 	 */
 	protected function pre_flight_check() {
-		if ( ! $this->handle ) {
-			return false;
-		}
+		return $this->handle && $this->is_import_request();
+	}
 
-		if ( ! $this->main->verify_nonce() ) {
-			return false;
-		}
-
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		if ( ! isset( $_POST['msls_import'] ) ) {
-			return false;
-		}
-
-		return true;
+	/**
+	 * Whether the request carries a verified import.
+	 *
+	 * @return bool
+	 */
+	private function is_import_request(): bool {
+		return $this->main->verify_nonce() && Request::has_var( Fields::FIELD_MSLS_IMPORT );
 	}
 
 	/**
@@ -187,11 +184,11 @@ class ContentImporter extends Instance {
 	 * @return array{0: int, 1: int}|null
 	 */
 	public function parse_sources(): ?array {
-		if ( ! Request::has_var( 'msls_import' ) ) {
+		if ( ! Request::has_var( Fields::FIELD_MSLS_IMPORT ) ) {
 			return null;
 		}
 
-		$msls_import = Request::get_var( 'msls_import' );
+		$msls_import = Request::get_var( Fields::FIELD_MSLS_IMPORT );
 		$import_data = array_values( array_filter( explode( '|', trim( $msls_import ) ), 'is_numeric' ) );
 
 		if ( count( $import_data ) !== 2 ) {
@@ -419,15 +416,6 @@ class ContentImporter extends Instance {
 	 * @return bool
 	 */
 	public function filter_empty( $is_empty ) {
-		if ( ! $this->main->verify_nonce() ) {
-			return $is_empty;
-		}
-
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
-		if ( ! isset( $_POST['msls_import'] ) ) {
-			return $is_empty;
-		}
-
-		return false;
+		return $this->is_import_request() ? false : $is_empty;
 	}
 }

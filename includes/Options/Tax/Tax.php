@@ -99,11 +99,7 @@ class Tax extends Options implements OptionsTaxInterface {
 	}
 
 	public function get_permalink( string $language ): string {
-		return (string) apply_filters(
-			'msls_options_get_permalink',
-			$this->get_postlink( $language ),
-			$language
-		);
+		return $this->get_translation_permalink( $language );
 	}
 
 	/**

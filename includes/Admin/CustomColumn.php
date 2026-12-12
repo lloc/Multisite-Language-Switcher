@@ -19,10 +19,7 @@ use lloc\Msls\Options\Options;
 class CustomColumn extends Main {
 
 	public static function init(): void {
-		$options    = msls_options();
-		$collection = msls_blog_collection();
-
-		( new static( $options, $collection ) )->add_hooks();
+		static::create()->add_hooks();
 	}
 
 	protected function add_hooks(): void {
@@ -53,12 +50,6 @@ class CustomColumn extends Main {
 				$language  = $blog->get_language();
 				$icon_type = $this->options->get_icon_type();
 				$icon      = ( new Icon() )->set_language( $language )->set_icon_type( $icon_type );
-
-				$post_id = get_the_ID();
-				if ( false !== $post_id ) {
-					$icon->set_id( $post_id );
-					$icon->set_origin_language( 'it_IT' );
-				}
 
 				$html .= '<span class="msls-icon-wrapper ' . esc_attr( $icon_type ) . '">';
 				$html .= $icon->get_icon();

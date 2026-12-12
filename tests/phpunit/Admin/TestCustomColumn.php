@@ -76,7 +76,7 @@ final class TestCustomColumn extends MslsUnitTestCase {
 
 	public function test_th(): void {
 		Functions\expect( 'add_query_arg' )->twice()->andReturn( 'https://msls.co/added-args' );
-		Functions\expect( 'get_the_ID' )->twice()->andReturnValues( array( 1, 2 ) );
+		Functions\expect( 'get_the_ID' )->never();
 		Functions\when( 'plugin_dir_path' )->justReturn( dirname( __DIR__, 3 ) . '/' );
 
 		$expected = array( 'mslscol' => '<span class="msls-icon-wrapper flag"><span class="flag-icon flag-icon-de">de_DE</span></span><span class="msls-icon-wrapper flag"><span class="flag-icon flag-icon-us">en_US</span></span>' );

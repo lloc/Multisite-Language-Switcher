@@ -36,13 +36,15 @@ class RestApi {
 	 * Registers the REST API route.
 	 */
 	public static function init(): void {
+		$obj = new self();
+
 		register_rest_route(
 			self::NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( new self(), 'create_translation' ),
-				'permission_callback' => array( new self(), 'check_permission' ),
+				'callback'            => array( $obj, 'create_translation' ),
+				'permission_callback' => array( $obj, 'check_permission' ),
 				'args'                => self::get_route_args(),
 			)
 		);
@@ -52,8 +54,8 @@ class RestApi {
 			self::ROUTE_UNTRANSLATED,
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
-				'callback'            => array( new self(), 'list_untranslated_posts' ),
-				'permission_callback' => array( new self(), 'check_list_permission' ),
+				'callback'            => array( $obj, 'list_untranslated_posts' ),
+				'permission_callback' => array( $obj, 'check_list_permission' ),
 				'args'                => self::get_list_route_args(),
 			)
 		);
@@ -395,27 +397,18 @@ class RestApi {
 			);
 		}
 
-		$translated_ids = ( new TranslatedPostIdQuery( SqlCacher::create( __CLASS__, __METHOD__ ) ) )( $target_lang );
-
-		$query_args = array(
-			'post_type'        => $post_type,
-			'post_status'      => self::UNTRANSLATED_POST_STATUSES,
-			'numberposts'      => self::UNTRANSLATED_POSTS_LIMIT,
-			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- capability-checked REST route, bounded by UNTRANSLATED_POSTS_LIMIT; excluded-ID set comes from TranslatedPostIdQuery, not attacker-controlled.
-			'post__not_in'     => $translated_ids,
-			'suppress_filters' => false,
-			'orderby'          => 'date',
-			'order'            => 'DESC',
-		);
-
-		if ( '' !== $search ) {
-			$query_args['s'] = $search;
-		}
+		$query_args                     = self::untranslated_query_args( $post_type, $target_lang, $search );
+		$query_args['numberposts']      = self::UNTRANSLATED_POSTS_LIMIT;
+		$query_args['suppress_filters'] = false;
 
 		$posts = get_posts( $query_args );
 
 		$items = array();
 		foreach ( $posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+
 			$items[] = array(
 				'id'          => (int) $post->ID,
 				'title'       => get_the_title( $post ),
@@ -446,6 +439,34 @@ class RestApi {
 			),
 			200
 		);
+	}
+
+	/**
+	 * Query args for the posts of the current blog without a translation in $target_lang
+	 *
+	 * @param string $post_type
+	 * @param string $target_lang
+	 * @param string $search
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function untranslated_query_args( string $post_type, string $target_lang, string $search ): array {
+		$sql_cache = SqlCacher::create( __CLASS__, array( __METHOD__, (string) get_current_blog_id(), $target_lang ) );
+
+		$args = array(
+			'post_type'    => $post_type,
+			'post_status'  => self::UNTRANSLATED_POST_STATUSES,
+			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- callers are capability-checked and bounded; excluded-ID set comes from TranslatedPostIdQuery, not attacker-controlled.
+			'post__not_in' => ( new TranslatedPostIdQuery( $sql_cache ) )( $target_lang ),
+			'orderby'      => 'date',
+			'order'        => 'DESC',
+		);
+
+		if ( '' !== $search ) {
+			$args['s'] = $search;
+		}
+
+		return $args;
 	}
 
 	/**

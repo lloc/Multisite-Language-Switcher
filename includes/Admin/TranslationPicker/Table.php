@@ -3,8 +3,7 @@
 namespace lloc\Msls\Admin\TranslationPicker;
 
 use lloc\Msls\Blog\Collection;
-use lloc\Msls\Db\SqlCacher;
-use lloc\Msls\Db\Query\TranslatedPostIdQuery;
+use lloc\Msls\RestApi\RestApi;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,7 +29,7 @@ class Table extends \WP_List_Table {
 	 * Default page size used as a fallback when the user has not picked a
 	 * value via the screen-options dropdown.
 	 */
-	const PER_PAGE = 20;
+	const PER_PAGE = Page::PER_PAGE_DEFAULT;
 
 	/**
 	 * Source blog the listing queries (the picker reads from this site's
@@ -169,25 +168,9 @@ class Table extends \WP_List_Table {
 
 		switch_to_blog( $this->source_blog_id );
 
-		// Cache key includes the source blog id so a non-blog-aware object
-		// cache backend can't leak ids from one switched-to blog to another.
-		$cache_params   = array( __METHOD__, (string) $this->source_blog_id, $target_lang );
-		$translated_ids = ( new TranslatedPostIdQuery( SqlCacher::create( __CLASS__, $cache_params ) ) )( $target_lang );
-
-		$args = array(
-			'post_type'      => $this->post_type,
-			'post_status'    => array( 'publish', 'draft', 'pending', 'future' ),
-			'posts_per_page' => $per_page,
-			'paged'          => $current_page,
-			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- admin-only, paginated translation-picker list; excluded-ID set comes from TranslatedPostIdQuery, not attacker-controlled.
-			'post__not_in'   => $translated_ids,
-			'orderby'        => 'date',
-			'order'          => 'DESC',
-		);
-
-		if ( '' !== $this->search ) {
-			$args['s'] = $this->search;
-		}
+		$args                   = RestApi::untranslated_query_args( $this->post_type, $target_lang, $this->search );
+		$args['posts_per_page'] = $per_page;
+		$args['paged']          = $current_page;
 
 		$query      = new \WP_Query( $args );
 		$items      = array();

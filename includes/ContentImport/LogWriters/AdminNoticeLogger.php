@@ -48,35 +48,15 @@ class AdminNoticeLogger extends Instance implements LogWriter {
 			$success_data    = $data['success'];
 			$success_entries = array();
 
-			if ( isset( $success_data['post-field']['added'] ) ) {
-				$success_entries[] = esc_html__(
-					'The following post fields have been set: ',
-					'multisite-language-switcher'
-				) .
-									'<code>' . implode(
-										'</code>, <code>',
-										array_keys( $success_data['post-field']['added'] )
-									) . '</code>.';
-			}
-			if ( isset( $success_data['meta']['added'] ) ) {
-				$success_entries[] = esc_html__(
-					'The following post meta have been set: ',
-					'multisite-language-switcher'
-				) .
-									'<code>' . implode(
-										'</code>, <code>',
-										array_keys( $success_data['meta']['added'] )
-									) . '</code>.';
-			}
-			if ( isset( $success_data['term']['added'] ) ) {
-				$success_entries[] = esc_html__(
-					'Terms have been assigned to the post for the following taxonomies: ',
-					'multisite-language-switcher'
-				) .
-									'<code>' . implode(
-										'</code>, <code>',
-										array_keys( $success_data['term']['added'] )
-									) . '</code>.';
+			$lists = array(
+				'post-field' => esc_html__( 'The following post fields have been set: ', 'multisite-language-switcher' ),
+				'meta'       => esc_html__( 'The following post meta have been set: ', 'multisite-language-switcher' ),
+				'term'       => esc_html__( 'Terms have been assigned to the post for the following taxonomies: ', 'multisite-language-switcher' ),
+			);
+			foreach ( $lists as $type => $label ) {
+				if ( isset( $success_data[ $type ]['added'] ) ) {
+					$success_entries[] = $this->code_list( $label, array_keys( $success_data[ $type ]['added'] ) );
+				}
 			}
 			if ( isset( $success_data['post-thumbnail']['set'] ) ) {
 				$success_entries[] = esc_html__( 'The post thumbnail has been set.', 'multisite-language-switcher' );
@@ -90,16 +70,10 @@ class AdminNoticeLogger extends Instance implements LogWriter {
 			$error_data    = $data['error'];
 			$error_entries = array();
 			if ( isset( $error_data['term']['added'] ) || isset( $error_data['term']['created'] ) ) {
-				$taxonomies      = isset( $error_data['term']['added'] ) ? array_keys( $error_data['term']['added'] ) : array();
-				$taxonomies      = isset( $error_data['term']['created'] ) ? array_merge(
-					$taxonomies,
-					array_keys( $error_data['term']['created'] )
-				) : $taxonomies;
-				$error_entries[] = esc_html__(
-					'There were issues creating or assigning terms for the following taxonomies: ',
-					'multisite-language-switcher'
-				) .
-									'<code>' . implode( '</code>, <code>', $taxonomies ) . '</code>.';
+				$error_entries[] = $this->code_list(
+					esc_html__( 'There were issues creating or assigning terms for the following taxonomies: ', 'multisite-language-switcher' ),
+					array_keys( array_merge( $error_data['term']['added'] ?? array(), $error_data['term']['created'] ?? array() ) )
+				);
 			}
 			if ( isset( $error_data['post-thumbnail']['set'] ) || isset( $error_data['post-thumbnail']['created'] ) ) {
 				$error_entries[] = esc_html__(
@@ -117,6 +91,16 @@ class AdminNoticeLogger extends Instance implements LogWriter {
 		set_transient( $this->transient, $html, HOUR_IN_SECONDS );
 
 		restore_current_blog();
+	}
+
+	/**
+	 * @param string            $label
+	 * @param array<int|string> $keys
+	 *
+	 * @return string
+	 */
+	private function code_list( string $label, array $keys ): string {
+		return $label . '<code>' . implode( '</code>, <code>', array_map( 'esc_html', array_map( 'strval', $keys ) ) ) . '</code>.';
 	}
 
 	/**

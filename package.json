@@ -22,7 +22,6 @@
     "@emnapi/runtime": "^1.11.3",
     "@playwright/test": "^1.65.2",
     "@types/node": "^20.17.10",
-    "@wordpress/e2e-test-utils": "^11.34.0",
     "@wordpress/e2e-test-utils-playwright": "^3.4.0",
     "@wordpress/env": "^12.3.0",
     "@wordpress/scripts": "^37.3.0"

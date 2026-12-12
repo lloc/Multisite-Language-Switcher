@@ -81,9 +81,20 @@ abstract class ImportersBaseFactory extends Instance implements ImportersFactory
 	 */
 	public function details() {
 		return (object) array(
-			'name'      => 'Base Factory',
-			'importers' => array(),
+			'slug'      => static::TYPE,
+			'name'      => $this->name(),
+			'importers' => $this->importers_info(),
+			'selected'  => $this->selected(),
 		);
+	}
+
+	/**
+	 * Returns the label of the content type this factory imports.
+	 *
+	 * @return string
+	 */
+	protected function name(): string {
+		return 'Base Factory';
 	}
 
 	/**
@@ -93,7 +104,7 @@ abstract class ImportersBaseFactory extends Instance implements ImportersFactory
 	 */
 	public function selected() {
 		$slug     = static::TYPE;
-		$selected = array_keys( $this->importers_map )[0];
+		$selected = (string) array_key_first( $this->importers_map );
 		$instance = $this;
 
 		/**
