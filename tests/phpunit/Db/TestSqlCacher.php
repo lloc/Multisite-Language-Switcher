@@ -5,21 +5,36 @@ namespace lloc\MslsTests\Db;
 use Brain\Monkey\Functions;
 use lloc\Msls\Db\SqlCacher;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestSqlCacher extends MslsUnitTestCase {
 
-	public function test_create(): void {
+	/**
+	 * @return iterable<string, array{string|string[]}>
+	 */
+	public static function paramsProvider(): iterable {
+		yield 'empty string' => array( '' );
+		yield 'string' => array( 'abc' );
+		yield 'empty array' => array( array() );
+		yield 'array' => array( array( 'abc', 'def' ) );
+	}
+
+	/**
+	 * @param string|string[] $params
+	 */
+	#[Test]
+	#[DataProvider( 'paramsProvider' )]
+	public function create_accepts_the_params( $params ): void {
 		global $wpdb;
 
 		$wpdb = \Mockery::mock( \WPDB::class );
 
-		$this->assertInstanceOf( SqlCacher::class, SqlCacher::create( 'MslsSqlCacherTest', '' ) );
-		$this->assertInstanceOf( SqlCacher::class, SqlCacher::create( 'MslsSqlCacherTest', 'abc' ) );
-		$this->assertInstanceOf( SqlCacher::class, SqlCacher::create( 'MslsSqlCacherTest', array() ) );
-		$this->assertInstanceOf( SqlCacher::class, SqlCacher::create( 'MslsSqlCacherTest', array( 'abc', 'def' ) ) );
+		$this->assertInstanceOf( SqlCacher::class, SqlCacher::create( 'MslsSqlCacherTest', $params ) );
 	}
 
-	public function test_set_params_method(): void {
+	#[Test]
+	public function prepare_and_get_results_give_string_and_array(): void {
 		global $wpdb;
 
 		$wpdb = \Mockery::mock( \WPDB::class );
@@ -42,7 +57,8 @@ final class TestSqlCacher extends MslsUnitTestCase {
 		$this->assertIsArray( $test->get_results( $sql ) );
 	}
 
-	public function test_cache_key_depends_on_query(): void {
+	#[Test]
+	public function cache_key_depends_on_the_query(): void {
 		$wpdb = \Mockery::mock( \WPDB::class );
 		$wpdb->shouldReceive( 'get_results' )->twice()->andReturn( array( 'de' ), array( 'it' ) );
 
@@ -66,7 +82,8 @@ final class TestSqlCacher extends MslsUnitTestCase {
 		$this->assertSame( array( 'de' ), $test->get_results( 'de_DE' ) );
 	}
 
-	public function test_invalidate_option(): void {
+	#[Test]
+	public function invalidate_option_resets_the_cache_only_for_msls_options(): void {
 		$this->expectNotToPerformAssertions();
 
 		Functions\expect( 'wp_cache_delete' )->once()->with( 'last_changed', SqlCacher::CACHE_GROUP );

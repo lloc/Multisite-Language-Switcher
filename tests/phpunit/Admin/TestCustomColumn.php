@@ -43,7 +43,8 @@ final class TestCustomColumn extends MslsUnitTestCase {
 		return new CustomColumn( $options, $collection );
 	}
 
-	public function test_add_hooks_excluded(): void {
+	#[Test]
+	public function init_on_excluded_blog_adds_no_hooks(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->andReturn( true );
 
@@ -56,7 +57,8 @@ final class TestCustomColumn extends MslsUnitTestCase {
 		CustomColumn::init();
 	}
 
-	public function test_add_hooks(): void {
+	#[Test]
+	public function init_adds_the_column_hooks_for_the_requested_post_type(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->andReturn( false );
 
@@ -79,7 +81,8 @@ final class TestCustomColumn extends MslsUnitTestCase {
 		CustomColumn::init();
 	}
 
-	public function test_th(): void {
+	#[Test]
+	public function th_adds_one_flag_per_blog(): void {
 		Functions\expect( 'add_query_arg' )->twice()->andReturn( 'https://msls.co/added-args' );
 		Functions\expect( 'get_the_ID' )->never();
 		Functions\when( 'plugin_dir_path' )->justReturn( dirname( __DIR__, 3 ) . '/' );
@@ -91,7 +94,8 @@ final class TestCustomColumn extends MslsUnitTestCase {
 		$this->assertEquals( $expected, $test->th( array() ) );
 	}
 
-	public function test_th_empty(): void {
+	#[Test]
+	public function th_without_other_blogs_adds_no_column(): void {
 		$options = \Mockery::mock( Options::class );
 
 		$collection = \Mockery::mock( Collection::class );
@@ -102,7 +106,8 @@ final class TestCustomColumn extends MslsUnitTestCase {
 		$this->assertEmpty( $obj->th( array() ) );
 	}
 
-	public function test_td(): void {
+	#[Test]
+	public function td_links_existing_translations_and_offers_missing_ones(): void {
 		$item_id = 42;
 
 		$post_type = \Mockery::mock( PostType::class );

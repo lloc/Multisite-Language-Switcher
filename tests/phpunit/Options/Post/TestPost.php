@@ -6,6 +6,7 @@ use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use lloc\Msls\Options\Post\Post;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Filters;
@@ -19,18 +20,25 @@ final class TestPost extends MslsUnitTestCase {
 		return new Post( 42 );
 	}
 
-	public function test_get_max_pages_counts_the_nextpage_quicktags(): void {
+	public static function splitContentProvider(): iterable {
+		yield 'two quicktags' => array( 'One<!--nextpage-->Two<!--nextpage-->Three', 3 );
+		yield 'leading quicktag' => array( '<!--nextpage-->One<!--nextpage-->Two', 2 );
+		yield 'leading quicktag on its own line' => array( "\n<!--nextpage-->\nOne<!--nextpage-->Two", 2 );
+	}
+
+	#[Test]
+	#[DataProvider( 'splitContentProvider' )]
+	public function get_max_pages_counts_the_pages_split_by_nextpage( string $content, int $expected ): void {
 		$post               = \Mockery::mock( '\WP_Post' );
-		$post->post_content = 'One<!--nextpage-->Two<!--nextpage-->Three';
+		$post->post_content = $content;
 
 		Functions\expect( 'get_post' )->once()->with( 42 )->andReturn( $post );
 
-		$test = $this->OptionsPostFactory();
-
-		$this->assertEquals( 3, $test->get_max_pages( 'de_DE', Post::PAGINATION_SINGLE ) );
+		$this->assertSame( $expected, $this->OptionsPostFactory()->get_max_pages( 'de_DE', Post::PAGINATION_SINGLE ) );
 	}
 
-	public function test_get_max_pages_falls_back_to_the_queried_post(): void {
+	#[Test]
+	public function get_max_pages_without_translation_falls_back_to_the_queried_post(): void {
 		$post               = \Mockery::mock( '\WP_Post' );
 		$post->post_content = 'Not split at all';
 
@@ -42,7 +50,8 @@ final class TestPost extends MslsUnitTestCase {
 		$this->assertEquals( 1, $test->get_max_pages( 'es_ES', Post::PAGINATION_SINGLE ) );
 	}
 
-	public function test_get_max_pages_without_a_translation_in_a_switched_blog(): void {
+	#[Test]
+	public function get_max_pages_without_translation_in_a_switched_blog_gives_zero(): void {
 		Functions\expect( 'ms_is_switched' )->once()->andReturnTrue();
 		Functions\expect( 'get_post' )->never();
 
@@ -51,29 +60,8 @@ final class TestPost extends MslsUnitTestCase {
 		$this->assertEquals( 0, $test->get_max_pages( 'es_ES', Post::PAGINATION_SINGLE ) );
 	}
 
-	public function test_get_max_pages_ignores_a_leading_nextpage(): void {
-		$post               = \Mockery::mock( '\WP_Post' );
-		$post->post_content = '<!--nextpage-->One<!--nextpage-->Two';
-
-		Functions\expect( 'get_post' )->once()->with( 42 )->andReturn( $post );
-
-		$test = $this->OptionsPostFactory();
-
-		$this->assertEquals( 2, $test->get_max_pages( 'de_DE', Post::PAGINATION_SINGLE ) );
-	}
-
-	public function test_get_max_pages_ignores_a_leading_nextpage_on_its_own_line(): void {
-		$post               = \Mockery::mock( '\WP_Post' );
-		$post->post_content = "\n<!--nextpage-->\nOne<!--nextpage-->Two";
-
-		Functions\expect( 'get_post' )->once()->with( 42 )->andReturn( $post );
-
-		$test = $this->OptionsPostFactory();
-
-		$this->assertEquals( 2, $test->get_max_pages( 'de_DE', Post::PAGINATION_SINGLE ) );
-	}
-
-	public function test_get_max_pages_without_a_post(): void {
+	#[Test]
+	public function get_max_pages_without_post_gives_zero(): void {
 		Functions\expect( 'get_post' )->once()->andReturnNull();
 
 		$test = $this->OptionsPostFactory();
@@ -81,7 +69,8 @@ final class TestPost extends MslsUnitTestCase {
 		$this->assertEquals( 0, $test->get_max_pages( 'de_DE', Post::PAGINATION_SINGLE ) );
 	}
 
-	public function test_get_max_pages_of_the_posts_page(): void {
+	#[Test]
+	public function get_max_pages_of_the_posts_page_divides_the_published_posts(): void {
 		Functions\when( 'is_home' )->justReturn( true );
 		Functions\when( 'wp_count_posts' )->justReturn( (object) array( 'publish' => 25 ) );
 
@@ -92,7 +81,8 @@ final class TestPost extends MslsUnitTestCase {
 		$this->assertEquals( 3, $test->get_max_pages( 'de_DE', Post::PAGINATION_ARCHIVE ) );
 	}
 
-	public function test_get_max_pages_of_a_single_post_request(): void {
+	#[Test]
+	public function get_max_pages_of_an_archive_outside_the_posts_page_gives_zero(): void {
 		Functions\when( 'is_home' )->justReturn( false );
 
 		$test = $this->OptionsPostFactory();
@@ -103,18 +93,17 @@ final class TestPost extends MslsUnitTestCase {
 	/**
 	 * Columns: language, get_post() calls, status of the returned post (null returns no post).
 	 *
-	 * @return array<string, array{string, int, ?string}>
+	 * @return iterable<string, array{string, int, ?string}>
 	 */
-	public static function empty_postlink_provider(): array {
-		return array(
-			'no translation'  => array( 'es_ES', 0, null ),
-			'post not found'  => array( 'de_DE', 1, null ),
-			'post is a draft' => array( 'de_DE', 1, 'draft' ),
-		);
+	public static function emptyPostlinkProvider(): iterable {
+		yield 'no translation' => array( 'es_ES', 0, null );
+		yield 'post not found' => array( 'de_DE', 1, null );
+		yield 'post is a draft' => array( 'de_DE', 1, 'draft' );
 	}
 
-	#[DataProvider( 'empty_postlink_provider' )]
-	public function test_get_postlink_is_empty( string $language, int $get_post_calls, ?string $post_status ): void {
+	#[Test]
+	#[DataProvider( 'emptyPostlinkProvider' )]
+	public function get_postlink_without_published_translation_gives_empty_string( string $language, int $get_post_calls, ?string $post_status ): void {
 		$post = null;
 		if ( null !== $post_status ) {
 			$post              = \Mockery::mock( '\WP_Post' );
@@ -126,7 +115,8 @@ final class TestPost extends MslsUnitTestCase {
 		$this->assertEquals( '', $this->OptionsPostFactory()->get_postlink( $language ) );
 	}
 
-	public function test_get_postlink_post_is_published(): void {
+	#[Test]
+	public function get_postlink_of_published_translation_gives_its_permalink(): void {
 		$post              = \Mockery::mock( '\WP_Post' );
 		$post->post_status = 'publish';
 		$post->post_type   = 'post';
@@ -142,7 +132,8 @@ final class TestPost extends MslsUnitTestCase {
 		$this->assertEquals( 'https://example.de/a-post', $test->get_postlink( 'de_DE' ) );
 	}
 
-	public function test_get_current_link(): void {
+	#[Test]
+	public function current_link_is_the_permalink(): void {
 		Functions\expect( 'get_permalink' )->once()->andReturn( 'https://msls.co/a-post' );
 
 		$test = $this->OptionsPostFactory();
@@ -150,7 +141,8 @@ final class TestPost extends MslsUnitTestCase {
 		$this->assertEquals( 'https://msls.co/a-post', $test->get_current_link() );
 	}
 
-	public function test_get_option_name(): void {
+	#[Test]
+	public function option_name_contains_the_post_id(): void {
 		$test = $this->OptionsPostFactory();
 
 		$this->assertSame( 'msls_42', $test->get_option_name() );

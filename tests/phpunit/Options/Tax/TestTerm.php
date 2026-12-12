@@ -7,6 +7,7 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Options\Options;
 use lloc\Msls\Options\Tax\Category;
 use lloc\Msls\Options\Tax\Term;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use lloc\MslsTests\MslsUnitTestCase;
 
@@ -32,23 +33,31 @@ final class TestTerm extends MslsUnitTestCase {
 		return new Term( 42 );
 	}
 
-	public function test_get_postlink_empty(): void {
+	#[Test]
+	public function get_postlink_without_language_gives_empty_string(): void {
 		$test = $this->OptionsTaxTermFactory( 1 );
 
 		$this->assertEquals( '', $test->get_postlink( '' ) );
 	}
 
-	public function test_check_url_empty(): void {
+	public static function emptyUrlProvider(): iterable {
+		yield 'null' => array( null );
+		yield 'empty string' => array( '' );
+		yield 'false' => array( false );
+	}
+
+	#[Test]
+	#[DataProvider( 'emptyUrlProvider' )]
+	public function check_base_keeps_an_empty_url( $url ): void {
 		$options = \Mockery::mock( Term::class );
 
 		$test = $this->OptionsTaxTermFactory( 1 );
 
-		$this->assertEquals( '', $test->check_base( null, $options ) );
-		$this->assertEquals( '', $test->check_base( '', $options ) );
-		$this->assertEquals( '', $test->check_base( false, $options ) );
+		$this->assertSame( $url, $test->check_base( $url, $options ) );
 	}
 
-	public function test_check_url(): void {
+	#[Test]
+	public function check_base_replaces_the_translated_base_with_the_tag_base(): void {
 		global $wp_rewrite;
 
 		$wp_rewrite = \Mockery::mock( 'WP_Rewrite' );
@@ -64,7 +73,8 @@ final class TestTerm extends MslsUnitTestCase {
 		$this->assertEquals( $expected, $test->check_base( 'https://example.de/schlagwort/keyword', $options ) );
 	}
 
-	public function test_check_url_permastruct_false(): void {
+	#[Test]
+	public function check_base_without_permastruct_keeps_the_url(): void {
 		global $wp_rewrite;
 
 		$wp_rewrite = \Mockery::mock( 'WP_Rewrite' );
@@ -80,7 +90,8 @@ final class TestTerm extends MslsUnitTestCase {
 		$this->assertEquals( $expected, $test->check_base( $expected, $options ) );
 	}
 
-	public function test_get_option_name(): void {
+	#[Test]
+	public function option_name_contains_the_term_id(): void {
 		$test = $this->OptionsTaxTermFactory( 1 );
 
 		$this->assertSame( 'msls_term_42', $test->get_option_name() );

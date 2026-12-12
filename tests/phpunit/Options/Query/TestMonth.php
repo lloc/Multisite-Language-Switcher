@@ -6,6 +6,8 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Db\SqlCacher;
 use lloc\Msls\Options\Query\Month;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Functions;
 
@@ -22,15 +24,19 @@ final class TestMonth extends MslsUnitTestCase {
 		return new Month( $sql_cacher );
 	}
 
-	public function test_has_value_true(): void {
-		$this->assertTrue( $this->OptionsQueryMonthFactory( 1998, 12 )->has_value( 'de_DE' ) );
+	public static function dateProvider(): iterable {
+		yield 'queried date' => array( 1998, 12, true );
+		yield 'no date' => array( 0, 0, false );
 	}
 
-	public function test_has_value_false(): void {
-		$this->assertFalse( $this->OptionsQueryMonthFactory( 0, 0 )->has_value( 'de_DE' ) );
+	#[Test]
+	#[DataProvider( 'dateProvider' )]
+	public function has_value_depends_on_the_queried_date( int $year, int $monthnum, bool $expected ): void {
+		$this->assertSame( $expected, $this->OptionsQueryMonthFactory( $year, $monthnum )->has_value( 'de_DE' ) );
 	}
 
-	public function test_get_current_link(): void {
+	#[Test]
+	public function current_link_is_the_month_link(): void {
 		Functions\expect( 'get_month_link' )->once()->andReturn( 'https://msls.co/queried-month' );
 
 		$this->assertEquals( 'https://msls.co/queried-month', $this->OptionsQueryMonthFactory( 2015, 7 )->get_current_link() );

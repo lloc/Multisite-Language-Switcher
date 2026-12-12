@@ -6,10 +6,12 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Frontend\ShortCode;
 use lloc\Msls\Options\Options;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestShortCode extends MslsUnitTestCase {
 
-	public function test_init(): void {
+	#[Test]
+	public function init_adds_both_shortcodes(): void {
 		Functions\expect( 'add_shortcode' )->once()->with( 'sc_msls_widget', array( ShortCode::class, 'render_widget' ) );
 		Functions\expect( 'add_shortcode' )->once()->with( 'sc_msls', 'msls_get_switcher' );
 
@@ -17,17 +19,18 @@ final class TestShortCode extends MslsUnitTestCase {
 		ShortCode::init();
 	}
 
-	public function test_block_render_excluded_true(): void {
+	#[Test]
+	public function render_widget_on_excluded_blog_gives_empty_string(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->andReturn( true );
 
 		Functions\expect( 'msls_options' )->once()->andReturn( $options );
 
-		$this->assertEquals( '', ShortCode::render_widget() );
+		$this->assertSame( '', ShortCode::render_widget() );
 	}
 
-
-	public function test_block_render_excluded_false(): void {
+	#[Test]
+	public function render_widget_gives_the_widget_output(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->andReturn( false );
 
@@ -37,6 +40,6 @@ final class TestShortCode extends MslsUnitTestCase {
 
 		Functions\when( 'the_widget' )->justEcho( $expected );
 
-		$this->assertEquals( $expected, ShortCode::render_widget() );
+		$this->assertSame( $expected, ShortCode::render_widget() );
 	}
 }

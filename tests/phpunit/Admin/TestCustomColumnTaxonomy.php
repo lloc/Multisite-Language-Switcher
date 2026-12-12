@@ -10,10 +10,12 @@ use lloc\Msls\ContentTypes\Taxonomy;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestCustomColumnTaxonomy extends MslsUnitTestCase {
 
-	public function test_add_hooks_excluded(): void {
+	#[Test]
+	public function init_on_excluded_blog_adds_no_hooks(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->andReturn( true );
 
@@ -26,7 +28,8 @@ final class TestCustomColumnTaxonomy extends MslsUnitTestCase {
 		CustomColumnTaxonomy::init();
 	}
 
-	public function test_add_hooks(): void {
+	#[Test]
+	public function init_adds_the_column_hooks_for_the_requested_taxonomy(): void {
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_excluded' )->andReturn( false );
 
@@ -48,7 +51,8 @@ final class TestCustomColumnTaxonomy extends MslsUnitTestCase {
 		CustomColumnTaxonomy::init();
 	}
 
-	public function test_th(): void {
+	#[Test]
+	public function th_without_other_blogs_adds_no_column(): void {
 		$options = \Mockery::mock( Options::class );
 
 		$collection = \Mockery::mock( Collection::class );
@@ -59,7 +63,8 @@ final class TestCustomColumnTaxonomy extends MslsUnitTestCase {
 		$this->assertEmpty( $obj->th( array() ) );
 	}
 
-	public function test_column_default(): void {
+	#[Test]
+	public function column_default_ignores_other_columns(): void {
 		$options = \Mockery::mock( Options::class );
 
 		$collection = \Mockery::mock( Collection::class );

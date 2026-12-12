@@ -7,55 +7,36 @@ use lloc\Msls\Frontend\Output;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\Msls\Plugin;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestPlugin extends MslsUnitTestCase {
 
-	public function test_admin_menu_without_autocomplete(): void {
-		Functions\expect( 'is_admin_bar_showing' )->once()->andReturnTrue();
-		Functions\expect( 'wp_enqueue_style' )->twice();
-		Functions\expect( 'plugins_url' )->twice()->andReturn( 'https://msls.co/wp-content/plugins' );
-
-		$options = \Mockery::mock( Options::class );
-
-		$test = new Plugin( $options );
-
-		$this->expectNotToPerformAssertions();
-		$test->custom_enqueue();
+	public static function enqueueProvider(): iterable {
+		yield 'no admin scripts' => array( array(), 2, 0 );
+		yield 'autocomplete' => array( array( 'activate_autocomplete' => true ), 3, 1 );
+		yield 'quick create' => array( array( 'activate_quick_create' => true ), 3, 1 );
 	}
 
-	public function test_admin_menu_with_autocomplete(): void {
+	#[Test]
+	#[DataProvider( 'enqueueProvider' )]
+	public function custom_enqueue_adds_the_scripts_of_the_active_features( array $props, int $urls, int $scripts ): void {
 		Functions\expect( 'is_admin_bar_showing' )->once()->andReturnTrue();
 		Functions\expect( 'wp_enqueue_style' )->twice();
-		Functions\expect( 'plugins_url' )->times( 3 )->andReturn( 'https://msls.co/wp-content/plugins' );
-		Functions\expect( 'wp_enqueue_script' )->once();
+		Functions\expect( 'plugins_url' )->times( $urls )->andReturn( 'https://msls.co/wp-content/plugins' );
+		Functions\expect( 'wp_enqueue_script' )->times( $scripts );
 
 		$options = \Mockery::mock( Options::class );
-
-		$options->activate_autocomplete = true;
-
-		$test = new Plugin( $options );
-
-		$this->expectNotToPerformAssertions();
-		$test->custom_enqueue();
-	}
-
-	public function test_admin_menu_with_quick_create(): void {
-		Functions\expect( 'is_admin_bar_showing' )->once()->andReturnTrue();
-		Functions\expect( 'wp_enqueue_style' )->twice();
-		Functions\expect( 'plugins_url' )->times( 3 )->andReturn( 'https://msls.co/wp-content/plugins' );
-		Functions\expect( 'wp_enqueue_script' )->once();
-
-		$options = \Mockery::mock( Options::class );
-
-		$options->activate_quick_create = true;
-
-		$test = new Plugin( $options );
+		foreach ( $props as $name => $value ) {
+			$options->$name = $value;
+		}
 
 		$this->expectNotToPerformAssertions();
-		$test->custom_enqueue();
+		( new Plugin( $options ) )->custom_enqueue();
 	}
 
-	public function test_admin_menu_admin_bar_not_showing(): void {
+	#[Test]
+	public function custom_enqueue_without_admin_bar_adds_nothing(): void {
 		Functions\expect( 'is_admin_bar_showing' )->once()->andReturnFalse();
 
 		$options = \Mockery::mock( Options::class );
@@ -68,23 +49,21 @@ final class TestPlugin extends MslsUnitTestCase {
 		$test->custom_enqueue();
 	}
 
-	/**
-	 * Verify the static message_handler-method
-	 */
-	public function test_message_handler(): void {
+	#[Test]
+	public function message_handler_prints_a_warning(): void {
 		$this->expectOutputString( '<div id="msls-warning" class="error"><p>Test</p></div>' );
 
 		Plugin::message_handler( 'Test' );
 	}
 
-	public function test_dirname(): void {
+	#[Test]
+	public function dirname_prefixes_the_plugin_folder(): void {
 		$expected = 'multisite-language-switcher/subpath';
-		$this->assertEquals( $expected, Plugin::dirname( '/subpath' ) );
+		$this->assertSame( $expected, Plugin::dirname( '/subpath' ) );
 	}
-	/**
-	 * Verify the static uninstall-method
-	 */
-	public function test_uninstall(): void {
+
+	#[Test]
+	public function uninstall_cleans_up_every_blog(): void {
 		Functions\expect( 'delete_option' )->times( 3 )->andReturn( false );
 		Functions\expect( 'is_multisite' )->once()->andReturn( true );
 
@@ -113,7 +92,8 @@ final class TestPlugin extends MslsUnitTestCase {
 		$this->expectNotToPerformAssertions();
 	}
 
-	public function test_cleanup_false(): void {
+	#[Test]
+	public function cleanup_stops_when_the_option_was_not_deleted(): void {
 		Functions\expect( 'delete_option' )->once()->andReturn( false );
 
 		Plugin::cleanup();
@@ -121,7 +101,8 @@ final class TestPlugin extends MslsUnitTestCase {
 		$this->expectNotToPerformAssertions();
 	}
 
-	public function test_cleanup_true(): void {
+	#[Test]
+	public function cleanup_deletes_the_link_options_after_the_main_option(): void {
 		Functions\expect( 'delete_option' )->once()->andReturn( true );
 
 		global $wpdb;
@@ -135,7 +116,8 @@ final class TestPlugin extends MslsUnitTestCase {
 		$this->expectNotToPerformAssertions();
 	}
 
-	public function test_plugin_dir_path(): void {
+	#[Test]
+	public function plugin_dir_path_resolves_inside_the_plugin_folder(): void {
 		Functions\expect( 'plugin_dir_path' )->once()->andReturnUsing(
 			function () {
 				return trailingslashit( dirname( MSLS_PLUGIN__FILE__ ) );
@@ -143,10 +125,11 @@ final class TestPlugin extends MslsUnitTestCase {
 		);
 
 		$expected = '/var/www/html/wp-content/plugins/multisite-language-switcher/dist/msls-widget-block';
-		$this->assertEquals( $expected, Plugin::plugin_dir_path( 'dist/msls-widget-block' ) );
+		$this->assertSame( $expected, Plugin::plugin_dir_path( 'dist/msls-widget-block' ) );
 	}
 
-	public function test_print_alternate_links(): void {
+	#[Test]
+	public function print_alternate_links_without_blogs_prints_an_empty_line(): void {
 		Functions\expect( 'is_admin' )->once()->andReturn( false );
 		Functions\expect( 'is_front_page' )->once()->andReturn( true );
 		Functions\expect( 'get_option' )->once()->andReturn( array() );
@@ -165,7 +148,8 @@ final class TestPlugin extends MslsUnitTestCase {
 		Plugin::print_alternate_links();
 	}
 
-	public function test_activate(): void {
+	#[Test]
+	public function activate_registers_the_uninstall_hook(): void {
 		Functions\expect( 'register_uninstall_hook' )->once();
 
 		Plugin::activate();

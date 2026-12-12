@@ -9,6 +9,7 @@ use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
 use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestAdmin extends MslsUnitTestCase {
 
@@ -66,20 +67,19 @@ final class TestAdmin extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return array<string, array{array<string>, bool, string}>
+	 * @return iterable<string, array{array<string>, bool, string}>
 	 */
-	public static function has_problems_provider(): array {
+	public static function problemStates(): iterable {
 		$warning = '/^<div id="msls-warning" class="updated fade"><p>.*$/';
 
-		return array(
-			'two languages, options filled' => array( array( 'de_DE', 'it_IT' ), false, '/^$/' ),
-			'only one language'             => array( array( 'de_DE' ), false, $warning ),
-			'no languages, options empty'   => array( array(), true, $warning ),
-		);
+		yield 'two languages, options filled' => array( array( 'de_DE', 'it_IT' ), false, '/^$/' );
+		yield 'only one language' => array( array( 'de_DE' ), false, $warning );
+		yield 'no languages, options empty' => array( array(), true, $warning );
 	}
 
-	#[DataProvider( 'has_problems_provider' )]
-	public function test_has_problems( array $languages, bool $is_empty, string $regex ): void {
+	#[Test]
+	#[DataProvider( 'problemStates' )]
+	public function has_problems_warns_unless_two_languages_are_configured( array $languages, bool $is_empty, string $regex ): void {
 		Functions\when( 'get_option' )->justReturn( array() );
 		Functions\when( 'get_current_blog_id' )->justReturn( 1 );
 		Functions\when( 'admin_url' )->justReturn( '' );
@@ -95,7 +95,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		( new Admin( $options, $collection ) )->has_problems();
 	}
 
-	public function test_subsubsub(): void {
+	#[Test]
+	public function subsubsub_lists_the_blogs_and_marks_the_current_one(): void {
 		$obj = $this->AdminFactory();
 
 		$expected = '<ul class="subsubsub"><li><a href="wp-admin" class="current">abc (DEF)</a> | </li><li><a href="wp-admin">uvw (XYZ)</a></li></ul>';
@@ -103,14 +104,16 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertEquals( $expected, $obj->subsubsub() );
 	}
 
-	public function test_blog_language(): void {
+	#[Test]
+	public function blog_language_prints_a_select(): void {
 		$obj = $this->AdminFactory();
 
 		$this->expectOutputRegex( '/^<select id="blog_language" name="msls\[blog_language\]">.*$/' );
 		$obj->blog_language();
 	}
 
-	public function test_display(): void {
+	#[Test]
+	public function display_prints_the_four_link_types(): void {
 		$obj = $this->AdminFactory();
 
 		$this->expectOutputString(
@@ -119,7 +122,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$obj->display();
 	}
 
-	public function test_admin_display(): void {
+	#[Test]
+	public function admin_display_prints_flag_and_label(): void {
 		$obj = $this->AdminFactory();
 
 		$this->expectOutputString(
@@ -128,7 +132,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$obj->admin_display();
 	}
 
-	public function test_reference_user(): void {
+	#[Test]
+	public function reference_user_prints_a_select_without_limit_note(): void {
 		Functions\expect( 'wp_list_pluck' )->once()->andReturn( array( 1 => 'realloc' ) );
 
 		$obj = $this->AdminFactory();
@@ -141,7 +146,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertStringNotContainsString( 'class="description"', $output );
 	}
 
-	public function test_reference_user_over_max(): void {
+	#[Test]
+	public function reference_user_over_the_maximum_notes_the_limit(): void {
 		$users = array();
 		for ( $i = 1; $i <= Admin::MAX_REFERENCE_USERS + 1; $i++ ) {
 			$users[] = (object) array(
@@ -166,7 +172,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$obj->reference_user();
 	}
 
-	public function test_reference_user_over_max_singular(): void {
+	#[Test]
+	public function reference_user_limit_of_one_uses_the_singular(): void {
 		$users = array(
 			(object) array(
 				'ID'            => 1,
@@ -204,9 +211,9 @@ final class TestAdmin extends MslsUnitTestCase {
 	 * Every one of these renders a single settings field and writes nothing else, so a
 	 * case is just the Admin method and the markup it has to produce.
 	 *
-	 * @return array<string, array{string, string}>
+	 * @return iterable<string, array{string, string}>
 	 */
-	public static function settings_field_provider(): array {
+	public static function settingsFields(): iterable {
 		$fields = array(
 			'activate_autocomplete' => '<input type="checkbox" id="activate_autocomplete" name="msls[activate_autocomplete]" value="1" /> <label for="activate_autocomplete">Activate experimental autocomplete inputs</label>',
 			'sort_by_description'   => '<input type="checkbox" id="sort_by_description" name="msls[sort_by_description]" value="1" /> <label for="sort_by_description">Sort languages by description</label>',
@@ -221,81 +228,66 @@ final class TestAdmin extends MslsUnitTestCase {
 			'content_filter'        => '<input type="checkbox" id="content_filter" name="msls[content_filter]" value="1" /> <label for="content_filter">Add hint for available translations</label>',
 		);
 
-		$data = array();
-
 		foreach ( $fields as $method => $expected ) {
-			$data[ $method ] = array( $method, $expected );
+			yield $method => array( $method, $expected );
 		}
-
-		return $data;
 	}
 
-	#[DataProvider( 'settings_field_provider' )]
-	public function test_settings_field_renders( string $method, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'settingsFields' )]
+	public function settings_field_prints_its_input( string $method, string $expected ): void {
 		$obj = $this->AdminFactory();
 
 		$this->expectOutputString( $expected );
 		$obj->{$method}();
 	}
 
+	/**
+	 * @return iterable<string, array{string, mixed, string}>
+	 */
+	public static function rewriteSettings(): iterable {
+		yield 'no rewrite' => array( 'tizio', false, '' );
+		yield 'rewrite without slug' => array( 'pinko', true, '' );
+		yield 'rewrite with slug' => array( 'pallino', array( 'slug' => 'pallino_slug' ), 'pallino_slug' );
+	}
 
-	public function test_rewrite_tizio(): void {
+	/**
+	 * @param mixed $rewrite
+	 */
+	#[Test]
+	#[DataProvider( 'rewriteSettings' )]
+	public function rewrite_field_shows_the_slug_of_the_post_type_read_only( string $name, $rewrite, string $value ): void {
 		$obj = $this->AdminFactory();
 
 		$post_type          = \Mockery::mock( \WP_Post_Type::class );
-		$post_type->rewrite = false;
+		$post_type->rewrite = $rewrite;
 
 		Functions\when( 'get_post_type_object' )->justReturn( $post_type );
 
 		$this->expectOutputString(
-			'<input type="text" class="regular-text" id="rewrite_tizio" name="msls[rewrite_tizio]" value="" size="30" readonly="readonly"/>'
+			sprintf( '<input type="text" class="regular-text" id="rewrite_%1$s" name="msls[rewrite_%1$s]" value="%2$s" size="30" readonly="readonly"/>', $name, $value )
 		);
-		$obj->rewrite_tizio( 'tizio' );
+		$obj->{'rewrite_' . $name}( $name );
 	}
 
-	public function test_rewrite_pinko(): void {
-		$obj = $this->AdminFactory();
-
-		$post_type          = \Mockery::mock( \WP_Post_Type::class );
-		$post_type->rewrite = true; // this should not be possible
-
-		Functions\when( 'get_post_type_object' )->justReturn( $post_type );
-
-		$this->expectOutputString(
-			'<input type="text" class="regular-text" id="rewrite_pinko" name="msls[rewrite_pinko]" value="" size="30" readonly="readonly"/>'
-		);
-		$obj->rewrite_pinko( 'pinko' );
-	}
-
-	public function test_rewrite_pallino(): void {
-		$obj = $this->AdminFactory();
-
-		$post_type          = \Mockery::mock( \WP_Post_Type::class );
-		$post_type->rewrite = array( 'slug' => 'pallino_slug' );
-
-		Functions\when( 'get_post_type_object' )->justReturn( $post_type );
-
-		$this->expectOutputString(
-			'<input type="text" class="regular-text" id="rewrite_pallino" name="msls[rewrite_pallino]" value="pallino_slug" size="30" readonly="readonly"/>'
-		);
-		$obj->rewrite_pallino( 'pallino' );
-	}
-
-	public function test_content_priority(): void {
+	#[Test]
+	public function content_priority_prints_a_select(): void {
 		$obj = $this->AdminFactory();
 
 		$this->expectOutputRegex( '/^<select id="content_priority" name="msls\[content_priority\]">.*$/' );
 		$obj->content_priority();
 	}
 
-	public function test_x_default(): void {
+	#[Test]
+	public function x_default_prints_the_blogs_and_a_description(): void {
 		$obj = $this->AdminFactory();
 
 		$this->expectOutputRegex( '/^<select id="x_default" name="msls\[x_default\]"><option value="" >Automatic \(main site\)<\/option><option value="1" >DEF<\/option><option value="2" >XYZ<\/option><option value="none" >None<\/option><\/select><p class="description">.+<\/p>$/' );
 		$obj->x_default();
 	}
 
-	public function test_x_default_with_filter(): void {
+	#[Test]
+	public function x_default_with_filter_says_the_setting_has_no_effect(): void {
 		$obj = $this->AdminFactory();
 
 		add_filter( 'msls_output_get_alternate_links_default', '__return_empty_string' );
@@ -305,24 +297,23 @@ final class TestAdmin extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return array<string, array{mixed, string}>
+	 * @return iterable<string, array{mixed, string}>
 	 */
-	public static function x_default_provider(): array {
-		return array(
-			'automatic' => array( '', '' ),
-			'none'      => array( 'none', 'none' ),
-			'blog id'   => array( '3', '3' ),
-			'garbage'   => array( '<script>', '' ),
-			'negative'  => array( '-1', '' ),
-			'array'     => array( array( '2' ), '' ),
-		);
+	public static function xDefaultInputs(): iterable {
+		yield 'automatic' => array( '', '' );
+		yield 'none' => array( 'none', 'none' );
+		yield 'blog id' => array( '3', '3' );
+		yield 'garbage' => array( '<script>', '' );
+		yield 'negative' => array( '-1', '' );
+		yield 'array' => array( array( '2' ), '' );
 	}
 
 	/**
 	 * @param mixed $input
 	 */
-	#[\PHPUnit\Framework\Attributes\DataProvider( 'x_default_provider' )]
-	public function test_validate_x_default( $input, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'xDefaultInputs' )]
+	public function validate_keeps_only_valid_x_default_values( $input, string $expected ): void {
 		$obj = $this->AdminFactory();
 
 		$result = $obj->validate( array( 'x_default' => $input ) );
@@ -330,7 +321,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertSame( $expected, $result['x_default'] );
 	}
 
-	public function test_validate(): void {
+	#[Test]
+	public function validate_casts_display_and_trims_the_image_url(): void {
 		$obj = $this->AdminFactory();
 
 		$arr = array();
@@ -348,7 +340,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		);
 	}
 
-	public function test_set_blog_language(): void {
+	#[Test]
+	public function set_blog_language_removes_it_from_the_options(): void {
 		$obj = $this->AdminFactory();
 
 		$arr = array(
@@ -358,7 +351,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertEquals( array( 'abc' => true ), $obj->set_blog_language( $arr ) );
 	}
 
-	public function test_render(): void {
+	#[Test]
+	public function render_prints_the_options_page(): void {
 		$obj = $this->AdminFactory();
 
 		Functions\expect( 'settings_fields' )->once();
@@ -370,7 +364,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$obj->render();
 	}
 
-	public function test_language_section(): void {
+	#[Test]
+	public function language_section_adds_one_field(): void {
 		$obj = $this->AdminFactory();
 
 		Functions\when( 'add_settings_field' )->returnArg();
@@ -378,7 +373,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertEquals( 1, $obj->language_section() );
 	}
 
-	public function test_main_section(): void {
+	#[Test]
+	public function main_section_adds_twelve_fields(): void {
 		$obj = $this->AdminFactory();
 
 		Functions\expect( 'add_settings_field' )->times( 12 )->andReturnFirstArg();
@@ -386,7 +382,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertEquals( 12, $obj->main_section() );
 	}
 
-	public function test_advanced_section(): void {
+	#[Test]
+	public function advanced_section_adds_seven_fields(): void {
 		$obj = $this->AdminFactory();
 
 		Functions\expect( 'add_settings_field' )->times( 7 )->andReturnFirstArg();
@@ -394,7 +391,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertEquals( 7, $obj->advanced_section() );
 	}
 
-	public function test_rewrites_section(): void {
+	#[Test]
+	public function rewrites_section_adds_one_field_per_post_type(): void {
 		$obj = $this->AdminFactory();
 
 		foreach ( array(
@@ -414,7 +412,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$this->assertEquals( 2, $obj->rewrites_section() );
 	}
 
-	public function test_register(): void {
+	#[Test]
+	public function register_adds_the_setting_and_four_sections(): void {
 		global $wp_rewrite;
 
 		Functions\expect( 'register_setting' )->once();

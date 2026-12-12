@@ -3,10 +3,13 @@
 namespace lloc\MslsTests;
 
 use lloc\Msls\ServiceContainer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestServiceContainer extends MslsUnitTestCase {
 
-	public function test_get_resolves_a_closure_with_the_container(): void {
+	#[Test]
+	public function get_resolves_a_closure_with_the_container(): void {
 		$test = new ServiceContainer(
 			array(
 				'answer'  => 42,
@@ -16,16 +19,18 @@ final class TestServiceContainer extends MslsUnitTestCase {
 			)
 		);
 
-		$this->assertEquals( 43, $test->get( 'derived' ) );
+		$this->assertSame( 43, $test->get( 'derived' ) );
 	}
 
-	public function test_get_returns_a_value_definition_as_it_is(): void {
+	#[Test]
+	public function get_returns_a_value_definition_as_it_is(): void {
 		$test = new ServiceContainer( array( 'flag' => false ) );
 
 		$this->assertFalse( $test->get( 'flag' ) );
 	}
 
-	public function test_get_keeps_the_resolved_entry(): void {
+	#[Test]
+	public function get_keeps_the_resolved_entry(): void {
 		$test = new ServiceContainer(
 			array(
 				'object' => function (): \stdClass {
@@ -37,13 +42,15 @@ final class TestServiceContainer extends MslsUnitTestCase {
 		$this->assertSame( $test->get( 'object' ), $test->get( 'object' ) );
 	}
 
-	public function test_get_builds_an_undefined_class(): void {
+	#[Test]
+	public function get_builds_an_undefined_class(): void {
 		$test = new ServiceContainer();
 
 		$this->assertInstanceOf( \stdClass::class, $test->get( \stdClass::class ) );
 	}
 
-	public function test_get_throws_for_an_unknown_id(): void {
+	#[Test]
+	public function get_throws_for_an_unknown_id(): void {
 		$test = new ServiceContainer();
 
 		$this->expectException( \RuntimeException::class );
@@ -51,11 +58,17 @@ final class TestServiceContainer extends MslsUnitTestCase {
 		$test->get( 'lloc\Msls\ThereIsNoSuchClass' );
 	}
 
-	public function test_has(): void {
+	public static function entryIds(): iterable {
+		yield 'defined entry' => array( 'flag', true );
+		yield 'existing class' => array( \stdClass::class, true );
+		yield 'unknown id' => array( 'lloc\Msls\ThereIsNoSuchClass', false );
+	}
+
+	#[Test]
+	#[DataProvider( 'entryIds' )]
+	public function has_knows_defined_entries_and_existing_classes( string $id, bool $expected ): void {
 		$test = new ServiceContainer( array( 'flag' => false ) );
 
-		$this->assertTrue( $test->has( 'flag' ) );
-		$this->assertTrue( $test->has( \stdClass::class ) );
-		$this->assertFalse( $test->has( 'lloc\Msls\ThereIsNoSuchClass' ) );
+		$this->assertSame( $expected, $test->has( $id ) );
 	}
 }

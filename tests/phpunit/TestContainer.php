@@ -4,6 +4,7 @@ namespace lloc\MslsTests;
 
 use Brain\Monkey\Functions;
 use lloc\Msls\Container;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestContainer extends MslsUnitTestCase {
 
@@ -21,11 +22,13 @@ final class TestContainer extends MslsUnitTestCase {
 		parent::tearDown();
 	}
 
-	public function test_get_returns_the_same_container_twice(): void {
+	#[Test]
+	public function get_returns_the_same_container_twice(): void {
 		$this->assertSame( Container::get(), Container::get() );
 	}
 
-	public function test_reset_drops_the_container(): void {
+	#[Test]
+	public function reset_drops_the_container(): void {
 		$container = Container::get();
 
 		Container::reset();

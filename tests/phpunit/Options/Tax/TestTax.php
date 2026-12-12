@@ -7,7 +7,9 @@ use lloc\Msls\Options\Tax\Category;
 use lloc\Msls\Options\Tax\Tax;
 use lloc\Msls\Options\Tax\Term;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use lloc\MslsTests\WP_Query;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Functions;
 
@@ -19,7 +21,8 @@ final class TestTax extends MslsUnitTestCase {
 		return new Tax();
 	}
 
-	public function test_create_category(): void {
+	#[Test]
+	public function create_on_a_category_page_gives_category_options(): void {
 		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
 		Functions\expect( 'is_admin' )->once()->andReturnFalse();
 		Functions\expect( 'is_category' )->once()->with( 42 )->andReturnTrue();
@@ -28,7 +31,8 @@ final class TestTax extends MslsUnitTestCase {
 		$this->assertInstanceOf( Category::class, Tax::create() );
 	}
 
-	public function test_create_post_tag(): void {
+	#[Test]
+	public function create_on_a_tag_page_gives_term_options(): void {
 		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
 		Functions\expect( 'is_admin' )->once()->andReturnFalse();
 		Functions\expect( 'is_category' )->once()->andReturnFalse();
@@ -52,6 +56,17 @@ final class TestTax extends MslsUnitTestCase {
 		$GLOBALS['wp_query']->tax_query->queries = array( array( 'taxonomy' => $taxonomy ) );
 	}
 
+	/**
+	 * @param ?array<int, array<string, string>> $queries
+	 */
+	private function set_tax_queries( ?array $queries ): void {
+		unset( $GLOBALS['wp_query'] );
+
+		if ( null !== $queries ) {
+			$GLOBALS['wp_query'] = (object) array( 'tax_query' => (object) array( 'queries' => $queries ) );
+		}
+	}
+
 	private function TermFactory( int $term_id, int $count ): \WP_Term {
 		$term           = \Mockery::mock( '\WP_Term' );
 		$term->term_id  = $term_id;
@@ -61,7 +76,8 @@ final class TestTax extends MslsUnitTestCase {
 		return $term;
 	}
 
-	public function test_get_max_pages_from_the_term_count(): void {
+	#[Test]
+	public function get_max_pages_divides_the_term_count(): void {
 		$test = $this->TaxWithTranslatedTermFactory();
 
 		$this->expect_tax_query( 'category' );
@@ -77,7 +93,8 @@ final class TestTax extends MslsUnitTestCase {
 		unset( $GLOBALS['wp_query'] );
 	}
 
-	public function test_get_max_pages_counts_the_children_of_a_term(): void {
+	#[Test]
+	public function get_max_pages_counts_the_posts_of_the_child_terms(): void {
 		$test = $this->TaxWithTranslatedTermFactory();
 
 		$this->expect_tax_query( 'category' );
@@ -103,7 +120,8 @@ final class TestTax extends MslsUnitTestCase {
 		unset( $GLOBALS['wp_query'] );
 	}
 
-	public function test_get_max_pages_falls_back_to_the_queried_term(): void {
+	#[Test]
+	public function get_max_pages_without_translation_falls_back_to_the_queried_term(): void {
 		$test = $this->TaxWithTranslatedTermFactory();
 
 		$this->expect_tax_query( 'category' );
@@ -120,7 +138,8 @@ final class TestTax extends MslsUnitTestCase {
 		unset( $GLOBALS['wp_query'] );
 	}
 
-	public function test_get_max_pages_without_a_translation_in_a_switched_blog(): void {
+	#[Test]
+	public function get_max_pages_without_translation_in_a_switched_blog_gives_zero(): void {
 		$test = $this->TaxWithTranslatedTermFactory();
 
 		$this->expect_tax_query( 'category' );
@@ -133,7 +152,8 @@ final class TestTax extends MslsUnitTestCase {
 		unset( $GLOBALS['wp_query'] );
 	}
 
-	public function test_get_max_pages_without_a_taxonomy(): void {
+	#[Test]
+	public function get_max_pages_without_tax_query_gives_zero(): void {
 		$test = $this->TaxWithTranslatedTermFactory();
 
 		Functions\expect( 'is_woocommerce' )->once()->andReturn( false );
@@ -141,135 +161,94 @@ final class TestTax extends MslsUnitTestCase {
 		$this->assertEquals( 0, $test->get_max_pages( 'de_DE', Tax::PAGINATION_ARCHIVE ) );
 	}
 
-	public function test_get_max_pages_of_a_post_split_by_nextpage(): void {
+	#[Test]
+	public function get_max_pages_of_a_single_post_gives_zero(): void {
 		$test = $this->TaxWithTranslatedTermFactory();
 
 		$this->assertEquals( 0, $test->get_max_pages( 'de_DE', Tax::PAGINATION_SINGLE ) );
 	}
 
-	public function test_get_tax_query(): void {
-		Functions\expect( 'is_woocommerce' )->once()->andReturn( false );
-
-		$test = $this->OptionsTaxFactory();
-
-		$this->assertEquals( '', $test->get_tax_query() );
+	/**
+	 * @return iterable<string, array{bool, ?array<int, array<string, string>>, string}>
+	 */
+	public static function taxQueryProvider(): iterable {
+		yield 'no tax query' => array( false, null, '' );
+		yield 'first query' => array( false, array( 0 => array( 'taxonomy' => 'taxonomy_query_string_0' ) ), 'taxonomy_query_string_0' );
+		yield 'woocommerce uses the second query' => array( true, array( 1 => array( 'taxonomy' => 'taxonomy_query_string_1' ) ), 'taxonomy_query_string_1' );
 	}
 
-	public function test_get_tax_query_woo(): void {
-		global $wp_query;
+	/**
+	 * @param ?array<int, array<string, string>> $queries
+	 */
+	#[Test]
+	#[DataProvider( 'taxQueryProvider' )]
+	public function tax_query_gives_the_queried_taxonomy( bool $is_woocommerce, ?array $queries, string $expected ): void {
+		$this->set_tax_queries( $queries );
 
-		$expected = 'taxonomy_query_string_1';
-		$wp_query = (object) array(
-			'tax_query' => (object) array(
-				'queries' => array(
-					1 => array( 'taxonomy' => $expected ),
-				),
-			),
-		);
+		Functions\expect( 'is_woocommerce' )->once()->andReturn( $is_woocommerce );
 
-		Functions\expect( 'is_woocommerce' )->once()->andReturn( true );
+		$this->assertSame( $expected, $this->OptionsTaxFactory()->get_tax_query() );
 
-		$test = $this->OptionsTaxFactory();
-
-		$this->assertEquals( $expected, $test->get_tax_query() );
+		unset( $GLOBALS['wp_query'] );
 	}
 
-	public function test_get_tax_query_set(): void {
-		global $wp_query;
-
-		$expected = 'taxonomy_query_string_0';
-		$wp_query = (object) array(
-			'tax_query' => (object) array(
-				'queries' => array(
-					0 => array( 'taxonomy' => $expected ),
-				),
-			),
-		);
-
-		Functions\expect( 'is_woocommerce' )->once()->andReturn( false );
-
-		$test = $this->OptionsTaxFactory();
-
-		$this->assertEquals( $expected, $test->get_tax_query( array() ) );
+	/**
+	 * @return iterable<string, array{string, int}>
+	 */
+	public static function postlinkProvider(): iterable {
+		yield 'translation without tax query' => array( 'de_DE', 1 );
+		yield 'no translation' => array( 'it_IT', 0 );
 	}
 
-	public function test_get_postlink(): void {
-		Functions\expect( 'is_woocommerce' )->once()->andReturn( false );
+	#[Test]
+	#[DataProvider( 'postlinkProvider' )]
+	public function get_postlink_without_term_link_gives_empty_string( string $language, int $woocommerce_calls ): void {
+		Functions\expect( 'is_woocommerce' )->times( $woocommerce_calls )->andReturn( false );
 
-		$test = $this->OptionsTaxFactory();
-
-		$this->assertEquals( '', $test->get_postlink( 'de_DE' ) );
+		$this->assertSame( '', $this->OptionsTaxFactory()->get_postlink( $language ) );
 	}
 
-	public function test_get_postlink_empty(): void {
-		Functions\expect( 'is_woocommerce' )->never();
-
-		$test = $this->OptionsTaxFactory();
-
-		$this->assertEquals( '', $test->get_postlink( 'it_IT' ) );
-	}
-
-	public function test_get_current_link(): void {
+	#[Test]
+	public function current_link_is_empty(): void {
 		$test = $this->OptionsTaxFactory();
 
 		$this->assertSame( '', $test->get_current_link() );
 	}
 
-	public function test_get_term_link(): void {
-		global $wp_query;
-
-		$wp_query = (object) array(
-			'tax_query' => (object) array(
-				'queries' => array(
-					0 => array( 'taxonomy' => 'taxonomy_query_string_0' ),
-				),
-			),
-		);
-
-		$expected = 'http://example.com/term_link';
-
-		Functions\expect( 'is_woocommerce' )->once()->andReturn( false );
-		Functions\expect( 'get_term_link' )->once()->andReturn( $expected );
-
-		$test = $this->OptionsTaxFactory();
-
-		$this->assertEquals( $expected, $test->get_term_link( 42 ) );
+	/**
+	 * @return iterable<string, array{bool, int, mixed, string}>
+	 */
+	public static function termLinkProvider(): iterable {
+		yield 'term link' => array( true, 1, 'http://example.com/term_link', 'http://example.com/term_link' );
+		yield 'term link fails' => array( true, 1, 'WP_Error', '' );
+		yield 'no tax query' => array( false, 0, null, '' );
 	}
 
-	public function test_get_term_link_wp_error(): void {
-		global $wp_query;
-
-		$wp_query = (object) array(
-			'tax_query' => (object) array(
-				'queries' => array(
-					0 => array( 'taxonomy' => 'taxonomy_query_string_0' ),
-				),
-			),
-		);
-
-		$wp_error = \Mockery::mock( 'WP_Error' );
+	/**
+	 * @param mixed $term_link
+	 */
+	#[Test]
+	#[DataProvider( 'termLinkProvider' )]
+	public function get_term_link_gives_the_link_or_empty_string( bool $has_tax_query, int $term_link_calls, $term_link, string $expected ): void {
+		$this->set_tax_queries( $has_tax_query ? array( 0 => array( 'taxonomy' => 'taxonomy_query_string_0' ) ) : null );
 
 		Functions\expect( 'is_woocommerce' )->once()->andReturn( false );
-		Functions\expect( 'get_term_link' )->once()->andReturn( $wp_error );
+		Functions\expect( 'get_term_link' )->times( $term_link_calls )->andReturn( 'WP_Error' === $term_link ? \Mockery::mock( 'WP_Error' ) : $term_link );
 
-		$test = $this->OptionsTaxFactory();
+		$this->assertSame( $expected, $this->OptionsTaxFactory()->get_term_link( 42 ) );
 
-		$this->assertEquals( '', $test->get_term_link( 42 ) );
+		unset( $GLOBALS['wp_query'] );
 	}
 
-	public function test_get_term_link_empty(): void {
-		Functions\expect( 'is_woocommerce' )->once()->andReturn( false );
-
-		$this->assertEquals( '', $this->OptionsTaxFactory()->get_term_link( 42 ) );
-	}
-
-	public function test_get_permalink_returns_empty_when_no_translation(): void {
+	#[Test]
+	public function get_permalink_without_translation_gives_empty_string(): void {
 		$test = $this->OptionsTaxFactory();
 
 		$this->assertSame( '', $test->get_permalink( 'fr_FR' ) );
 	}
 
-	public function test_get_permalink_returns_url_when_term_link_succeeds(): void {
+	#[Test]
+	public function get_permalink_gives_the_term_link_of_the_translation(): void {
 		global $wp_query;
 
 		$wp_query = (object) array(
@@ -290,7 +269,8 @@ final class TestTax extends MslsUnitTestCase {
 		$this->assertSame( $expected, $test->get_permalink( 'de_DE' ) );
 	}
 
-	public function test_get_base_option() {
+	#[Test]
+	public function base_option_is_empty() {
 		$this->assertEquals( '', Tax::get_base_option() );
 	}
 }

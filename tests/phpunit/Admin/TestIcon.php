@@ -5,6 +5,7 @@ namespace lloc\MslsTests\Admin;
 use Brain\Monkey\Functions;
 use lloc\Msls\Admin\Icon;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class TestIcon extends MslsUnitTestCase {
@@ -40,7 +41,7 @@ final class TestIcon extends MslsUnitTestCase {
 		return $user;
 	}
 
-	public static function get_post_type(): array {
+	public static function postTypeFixtures(): array {
 		return array(
 			array(
 				'post',
@@ -56,20 +57,19 @@ final class TestIcon extends MslsUnitTestCase {
 	}
 
 	/**
-	 * Columns: index in get_post_type(), add_query_arg() calls. Only pages get a post_type query arg.
+	 * Columns: index in postTypeFixtures(), add_query_arg() calls. Only pages get a post_type query arg.
 	 *
-	 * @return array<string, array{int, int}>
+	 * @return iterable<string, array{int, int}>
 	 */
-	public static function post_type_provider(): array {
-		return array(
-			'post' => array( 0, 0 ),
-			'page' => array( 1, 2 ),
-		);
+	public static function postTypeProvider(): iterable {
+		yield 'post' => array( 0, 0 );
+		yield 'page' => array( 1, 2 );
 	}
 
-	#[DataProvider( 'post_type_provider' )]
-	public function test_get_a_not_empty( int $index, int $add_query_arg_calls ): void {
-		list ( $post_type, $create_link, $edit_link ) = $this->get_post_type()[ $index ];
+	#[Test]
+	#[DataProvider( 'postTypeProvider' )]
+	public function get_a_with_translation_links_to_its_edit_screen( int $index, int $add_query_arg_calls ): void {
+		list ( $post_type, $create_link, $edit_link ) = $this->postTypeFixtures()[ $index ];
 
 		Functions\expect( 'add_query_arg' )->times( $add_query_arg_calls )->andReturn( $edit_link );
 		Functions\expect( 'get_edit_post_link' )->once()->andReturn( $edit_link );
@@ -77,13 +77,14 @@ final class TestIcon extends MslsUnitTestCase {
 		$obj = $this->IconFactory( $this->get_post( $post_type, 2 ) );
 
 		$value = '<a title="Edit the translation in the de_DE-blog" href="' . $edit_link . '"><span class="dashicons dashicons-edit"></span></a>&nbsp;';
-		$this->assertEquals( $value, $obj->get_a() );
-		$this->assertEquals( $value, $obj->__toString() );
+		$this->assertSame( $value, $obj->get_a() );
+		$this->assertSame( $value, $obj->__toString() );
 	}
 
-	#[DataProvider( 'post_type_provider' )]
-	public function test_get_a_empty( int $index, int $add_query_arg_calls ): void {
-		list ( $post_type, $create_link, $edit_link ) = $this->get_post_type()[ $index ];
+	#[Test]
+	#[DataProvider( 'postTypeProvider' )]
+	public function get_a_without_translation_links_to_the_new_post_screen( int $index, int $add_query_arg_calls ): void {
+		list ( $post_type, $create_link, $edit_link ) = $this->postTypeFixtures()[ $index ];
 
 		Functions\expect( 'get_current_blog_id' )->twice()->andReturn( 1 );
 		Functions\expect( 'get_admin_url' )->twice()->andReturn( $create_link );
@@ -98,13 +99,14 @@ final class TestIcon extends MslsUnitTestCase {
 			'<a title="Create a new translation in the de_DE-blog" href="%s"><span class="dashicons dashicons-plus"></span></a>&nbsp;',
 			$create_link
 		);
-		$this->assertEquals( $value, $obj->get_a() );
-		$this->assertEquals( $value, $obj->__toString() );
+		$this->assertSame( $value, $obj->get_a() );
+		$this->assertSame( $value, $obj->__toString() );
 	}
 
-	#[DataProvider( 'post_type_provider' )]
-	public function test_get_img( int $index, int $add_query_arg_calls ): void {
-		list ( $post_type, $create_link, $edit_link ) = $this->get_post_type()[ $index ];
+	#[Test]
+	#[DataProvider( 'postTypeProvider' )]
+	public function get_img_renders_the_flag_and_get_edit_new_the_admin_url( int $index, int $add_query_arg_calls ): void {
+		list ( $post_type, $create_link, $edit_link ) = $this->postTypeFixtures()[ $index ];
 
 		Functions\expect( 'add_query_arg' )->times( $add_query_arg_calls )->andReturn( $edit_link );
 		Functions\expect( 'get_current_blog_id' )->once()->andReturn( 1 );
@@ -113,11 +115,12 @@ final class TestIcon extends MslsUnitTestCase {
 
 		$obj = $this->IconFactory( $this->get_post( $post_type ) );
 
-		$this->assertEquals( '<img alt="de_DE" src="' . $this->src . '" />', $obj->get_img() );
+		$this->assertSame( '<img alt="de_DE" src="' . $this->src . '" />', $obj->get_img() );
 		$this->assertSame( $this->admin_url, $obj->get_edit_new() );
 	}
 
-	public function test_set_id_with_null_constructor(): void {
+	#[Test]
+	public function set_id_without_post_type_returns_the_icon(): void {
 		Functions\expect( 'add_query_arg' )->once()->andReturn( 'post-new.php' );
 
 		$obj = new Icon( null );
@@ -125,19 +128,22 @@ final class TestIcon extends MslsUnitTestCase {
 		$this->assertInstanceOf( Icon::class, $obj->set_id( 1 ) );
 	}
 
-	public function test_set_id(): void {
+	#[Test]
+	public function set_id_returns_the_icon(): void {
 		$obj = new Icon( 'post' );
 
 		$this->assertInstanceOf( Icon::class, $obj->set_id( 1 ) );
 	}
 
-	public function test_set_origin_language(): void {
+	#[Test]
+	public function set_origin_language_returns_the_icon(): void {
 		$obj = new Icon( 'post' );
 
 		$this->assertInstanceOf( Icon::class, $obj->set_origin_language( 'it_IT' ) );
 	}
 
-	public function test_set_icon_type(): void {
+	#[Test]
+	public function set_icon_type_returns_the_icon(): void {
 		$obj = new Icon( 'post' );
 
 		$this->assertInstanceOf( Icon::class, $obj->set_icon_type( 'flag' ) );
@@ -146,18 +152,17 @@ final class TestIcon extends MslsUnitTestCase {
 	/**
 	 * A null language means none was set, which is what the empty expectation is about.
 	 *
-	 * @return array<string, array{string, ?string, string}>
+	 * @return iterable<string, array{string, ?string, string}>
 	 */
-	public static function icon_type_provider(): array {
-		return array(
-			'flag with a language'    => array( 'flag', 'de_DE', '<span class="flag-icon flag-icon-de">de_DE</span>' ),
-			'label with a language'   => array( 'label', 'it_IT', '<span class="language-badge it_IT"><span>it</span><span>IT</span></span>' ),
-			'flag without a language' => array( 'flag', null, '' ),
-		);
+	public static function iconTypeProvider(): iterable {
+		yield 'flag with a language' => array( 'flag', 'de_DE', '<span class="flag-icon flag-icon-de">de_DE</span>' );
+		yield 'label with a language' => array( 'label', 'it_IT', '<span class="language-badge it_IT"><span>it</span><span>IT</span></span>' );
+		yield 'flag without a language' => array( 'flag', null, '' );
 	}
 
-	#[DataProvider( 'icon_type_provider' )]
-	public function test_get_icon( string $icon_type, ?string $language, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'iconTypeProvider' )]
+	public function get_icon_renders_the_configured_icon_type( string $icon_type, ?string $language, string $expected ): void {
 		Functions\expect( 'plugin_dir_path' )->andReturn( dirname( __DIR__, 3 ) . '/' );
 
 		$obj = new Icon( 'post' );
@@ -167,10 +172,11 @@ final class TestIcon extends MslsUnitTestCase {
 			$obj->set_language( $language );
 		}
 
-		$this->assertEquals( $expected, $obj->get_icon() );
+		$this->assertSame( $expected, $obj->get_icon() );
 	}
 
-	public function test_get_edit_new(): void {
+	#[Test]
+	public function get_edit_new_gives_the_admin_url(): void {
 		$obj = new Icon( 'post' );
 		$obj->set_id( 123 );
 		$obj->set_origin_language( 'de_DE' );
@@ -179,6 +185,6 @@ final class TestIcon extends MslsUnitTestCase {
 		Functions\expect( 'get_current_blog_id' )->once()->andReturn( 1 );
 		Functions\expect( 'get_admin_url' )->once()->andReturn( 'fake-url' );
 
-		$this->assertEquals( 'fake-url', $obj->get_edit_new() );
+		$this->assertSame( 'fake-url', $obj->get_edit_new() );
 	}
 }
