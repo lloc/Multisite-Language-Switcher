@@ -67,15 +67,7 @@ class PostListActions {
 	 * therefore serve as a translation source.
 	 */
 	public static function has_source_blogs(): bool {
-		$collection = msls_blog_collection();
-
-		foreach ( $collection->get() as $blog ) {
-			if ( $collection->is_plugin_active( $blog->userblog_id ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return array() !== msls_blog_collection()->get_plugin_active_blogs( true );
 	}
 
 	/**

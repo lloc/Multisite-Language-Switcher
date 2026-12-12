@@ -262,12 +262,14 @@ class Collection extends Instance {
 	/**
 	 * Gets only blogs where the plugin is active
 	 *
+	 * @param bool $exclude_current
+	 *
 	 * @return Blog[]
 	 */
-	public function get_plugin_active_blogs() {
+	public function get_plugin_active_blogs( bool $exclude_current = false ) {
 		$arr = array();
 
-		foreach ( $this->get_objects() as $blog ) {
+		foreach ( $exclude_current ? $this->get() : $this->get_objects() as $blog ) {
 			if ( $this->is_plugin_active( $blog->userblog_id ) ) {
 				$arr[] = $blog;
 			}

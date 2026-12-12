@@ -115,43 +115,26 @@ final class MetaBox extends Main {
 	 * Adds the meta box to the post types
 	 */
 	public function add(): void {
-		foreach ( msls_post_type()->get() as $post_type ) {
+		$title    = apply_filters(
+			'msls_metabox_post_select_title',
+			__( 'Multisite Language Switcher', 'multisite-language-switcher' )
+		);
+		$callback = array( $this, $this->options->activate_autocomplete ? 'render_input' : 'render_select' );
+		$import   = $this->options->activate_content_import;
 
-			add_meta_box(
-				'msls',
-				apply_filters(
-					'msls_metabox_post_select_title',
-					__( 'Multisite Language Switcher', 'multisite-language-switcher' )
-				),
-				array(
-					$this,
-					(
-					msls_options()->activate_autocomplete ?
-						'render_input' :
-						'render_select'
-					),
-				),
-				$post_type,
-				'side',
-				'high'
+		if ( $import ) {
+			$import_title = apply_filters(
+				'msls_metabox_post_import_title',
+				__( 'Multisite Language Switcher - Import content', 'multisite-language-switcher' )
 			);
+			add_action( 'admin_footer', array( ContentImportMetaBox::instance(), 'print_modal_html' ) );
+		}
 
-			if ( msls_options()->activate_content_import ) {
-				add_meta_box(
-					'msls-content-import',
-					apply_filters(
-						'msls_metabox_post_import_title',
-						__( 'Multisite Language Switcher - Import content', 'multisite-language-switcher' )
-					),
-					array(
-						ContentImportMetaBox::instance(),
-						'render',
-					),
-					$post_type,
-					'side',
-					'high'
-				);
-				add_action( 'admin_footer', array( ContentImportMetaBox::instance(), 'print_modal_html' ) );
+		foreach ( msls_post_type()->get() as $post_type ) {
+			add_meta_box( 'msls', $title, $callback, $post_type, 'side', 'high' );
+
+			if ( $import ) {
+				add_meta_box( 'msls-content-import', $import_title, array( ContentImportMetaBox::instance(), 'render' ), $post_type, 'side', 'high' );
 			}
 		}
 	}
@@ -387,21 +370,15 @@ final class MetaBox extends Main {
 			}
 		}
 
-		if ( msls_options()->activate_quick_create ) {
-			$action_icon = ( new Icon( $type ) )
-				->set_language( $language )
-				->set_icon_type( 'action' )
-				->set_id( $post_id )
-				->set_origin_language( $origin_language );
-
-			return $action_icon->get_a();
-		}
-
 		$action_icon = ( new Icon( $type ) )
 			->set_language( $language )
 			->set_icon_type( 'action' )
 			->set_id( $post_id )
 			->set_origin_language( $origin_language );
+
+		if ( $this->options->activate_quick_create ) {
+			return $action_icon->get_a();
+		}
 
 		$href = $action_icon->get_edit_new();
 

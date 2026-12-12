@@ -221,6 +221,7 @@ final class TestCollection extends MslsUnitTestCase {
 			'has the current blog'     => array( 'has_current_blog', array(), true ),
 			'objects'                  => array( 'get_objects', array(), array( 1, 2 ) ),
 			'plugin active blogs'      => array( 'get_plugin_active_blogs', array(), array( 1, 2 ) ),
+			'plugin active sources'    => array( 'get_plugin_active_blogs', array( true ), array( 2 ) ),
 			'all but the current blog' => array( 'get', array(), array( 2 ) ),
 			'filtered'                 => array( 'get_filtered', array(), array( 2 ) ),
 			'filtered explicitly'      => array( 'get_filtered', array( true ), array( 2 ) ),
