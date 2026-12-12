@@ -14,13 +14,6 @@ class DatePostsCounterQuery extends AbstractQuery {
 			return 0;
 		}
 
-		$date = ( new \DateTimeImmutable() )->setDate( $year, $monthnum, $day );
-
-		$query = $this->sql_cache->prepare(
-			"SELECT count(ID) FROM {$this->sql_cache->posts} WHERE DATE(post_date) = %s AND post_status = 'publish'",
-			$date->format( 'Y-m-d' )
-		);
-
-		return (int) $this->sql_cache->get_var( $query );
+		return $this->count_posts_between( ( new \DateTimeImmutable() )->setDate( $year, $monthnum, $day ), '+1 day' );
 	}
 }

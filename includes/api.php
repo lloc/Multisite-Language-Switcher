@@ -50,7 +50,7 @@ function msls_the_switcher( array $arr = array() ): void {
  * @return string
  */
 function msls_get_flag_url( string $locale ): string {
-	return ( new \lloc\Msls\Options\Options() )->get_flag_url( $locale );
+	return msls_options()->get_flag_url( $locale );
 }
 
 /**

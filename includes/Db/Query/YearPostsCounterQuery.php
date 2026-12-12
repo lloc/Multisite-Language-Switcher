@@ -10,11 +10,6 @@ class YearPostsCounterQuery extends AbstractQuery {
 			return 0;
 		}
 
-		$query = $this->sql_cache->prepare(
-			"SELECT count(ID) FROM {$this->sql_cache->posts} WHERE YEAR(post_date) = %d AND post_status = 'publish'",
-			$year
-		);
-
-		return (int) $this->sql_cache->get_var( $query );
+		return $this->count_posts_between( ( new \DateTimeImmutable() )->setDate( $year, 1, 1 ), '+1 year' );
 	}
 }
