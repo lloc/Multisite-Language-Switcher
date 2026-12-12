@@ -6,6 +6,7 @@ use lloc\Msls\Plugin;
 use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Component\Component;
+use lloc\Msls\Data\Json;
 use lloc\Msls\Data\LanguageArray;
 use lloc\Msls\Options\Options;
 use lloc\Msls\Options\Post\Post;
@@ -47,6 +48,9 @@ class Main {
 		$this->collection = $collection;
 	}
 
+	/**
+	 * @return static
+	 */
 	public static function create(): Main {
 		return new static( msls_options(), msls_blog_collection() );
 	}
@@ -147,6 +151,83 @@ class Main {
 	 */
 	public function delete( $object_id ): void {
 		( new Unlinker( $this->collection ) )->unlink( (int) $object_id, Post::class );
+	}
+
+	/**
+	 * Runs $fetch on the requested blog and dies with the filtered JSON results
+	 *
+	 * @param non-empty-string $results_hook Filter for the results, `msls_meta_box_suggest_results` or `msls_post_tag_suggest_results`.
+	 * @param string           $type_key     Context key for the requested post type or taxonomy.
+	 * @param callable         $fetch        Gets the Json and whether the user may edit posts on that blog.
+	 */
+	protected static function suggest_response( string $results_hook, string $type_key, callable $fetch ): void {
+		$json = new Json();
+
+		if ( Request::has_var( Fields::FIELD_BLOG_ID ) ) {
+			$blog_id = (int) Request::get_var( Fields::FIELD_BLOG_ID );
+
+			switch_to_blog( $blog_id );
+			$fetch( $json, Blog::current_user_can( $blog_id, 'edit_posts' ) );
+			restore_current_blog();
+		}
+
+		/**
+		 * Filters the suggest results before encoding
+		 *
+		 * @param array<int, array{value: int, label: string}> $results
+		 * @param array<string, mixed> $context
+		 *
+		 * @since 2.12.0
+		 */
+		$results = (array) apply_filters( // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- both callers pass a literal "msls_" hook name.
+			$results_hook,
+			$json->get(),
+			array(
+				'blog_id'   => Request::get_var( Fields::FIELD_BLOG_ID ),
+				$type_key   => Request::get_var( Fields::FIELD_POST_TYPE ),
+				's'         => Request::get_var( Fields::FIELD_S ),
+				'source_id' => Request::get_var( Fields::FIELD_SOURCE_ID ),
+			)
+		);
+
+		wp_die( (string) wp_json_encode( $results ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+
+	/**
+	 * Sets the element linked in the request when $exists finds it on the origin blog
+	 *
+	 * @template T of object
+	 *
+	 * @param T        $mydata
+	 * @param callable $exists
+	 *
+	 * @return T
+	 */
+	protected function maybe_set_linked( $mydata, callable $exists ) {
+		if ( ! Request::isset( array( Fields::FIELD_MSLS_ID, Fields::FIELD_MSLS_LANG ) ) ) {
+			return $mydata;
+		}
+
+		$origin_lang = (string) Request::get_var( Fields::FIELD_MSLS_LANG );
+		if ( isset( $mydata->{$origin_lang} ) ) {
+			return $mydata;
+		}
+
+		$origin_id      = Request::get_var( Fields::FIELD_MSLS_ID );
+		$origin_blog_id = $this->collection->get_blog_id( $origin_lang );
+		if ( null === $origin_blog_id ) {
+			return $mydata;
+		}
+
+		switch_to_blog( $origin_blog_id );
+		$found = $exists( $origin_id );
+		restore_current_blog();
+
+		if ( $found ) {
+			$mydata->{$origin_lang} = $origin_id;
+		}
+
+		return $mydata;
 	}
 
 	/**

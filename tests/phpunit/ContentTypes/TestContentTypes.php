@@ -12,7 +12,7 @@ use function Brain\Monkey\Functions;
 final class TestContentTypes extends MslsUnitTestCase {
 
 	public function test_create(): void {
-		Functions\expect( 'get_post_types' )->twice()->andReturn( array() );
+		Functions\expect( 'get_post_types' )->once()->andReturn( array() );
 
 		$obj = ContentTypes::create();
 
@@ -20,7 +20,7 @@ final class TestContentTypes extends MslsUnitTestCase {
 	}
 
 	public function test_is_taxonomy(): void {
-		Functions\expect( 'get_post_types' )->twice()->andReturn( array() );
+		Functions\expect( 'get_post_types' )->once()->andReturn( array() );
 
 		$this->assertFalse( ContentTypes::create()->is_taxonomy() );
 	}

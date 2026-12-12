@@ -20,13 +20,6 @@ abstract class ContentTypes extends Instance {
 	protected string $request;
 
 	/**
-	 * Types
-	 *
-	 * @var string[]
-	 */
-	protected array $types = array();
-
-	/**
 	 * Factory method
 	 *
 	 * @return ContentTypes

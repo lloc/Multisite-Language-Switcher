@@ -77,10 +77,10 @@ class Output extends Main {
 					if ( $this->is_requirements_not_fulfilled( $mydata, $exists, $language ) ) {
 						restore_current_blog();
 						continue;
-					} else {
-						$url       = $pagination->get( $mydata->get_permalink( $language ), $mydata, $language );
-						$link->txt = $blog->get_description();
 					}
+
+					$url       = $pagination->get( $mydata->get_permalink( $language ), $mydata, $language );
+					$link->txt = $blog->get_description();
 
 					restore_current_blog();
 				}

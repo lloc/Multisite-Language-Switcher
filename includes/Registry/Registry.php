@@ -17,11 +17,15 @@ class Registry {
 	private static $arr = array();
 
 	/**
-	 * Instance
+	 * @deprecated 3.2.0 The registry has only static methods.
 	 *
-	 * @var ?Registry
+	 * @return Registry
 	 */
-	private static $instance = null;
+	public static function instance(): self {
+		_deprecated_function( __METHOD__, '3.2.0' );
+
+		return new self();
+	}
 
 	/**
 	 * Get an object by key
@@ -30,7 +34,7 @@ class Registry {
 	 *
 	 * @return mixed
 	 */
-	private function get( $key ) {
+	public static function get_object( $key ) {
 		return self::$arr[ $key ] ?? null;
 	}
 
@@ -40,42 +44,8 @@ class Registry {
 	 * @param string $key
 	 * @param mixed  $instance
 	 */
-	private function set( string $key, $instance ): void {
-		self::$arr[ $key ] = $instance;
-	}
-
-	/**
-	 * Registry is a singleton
-	 *
-	 * @return Registry
-	 */
-	public static function instance(): self {
-		if ( null === self::$instance ) {
-			self::$instance = new self();
-		}
-
-		return self::$instance;
-	}
-
-	/**
-	 * Static get_object calls get
-	 *
-	 * @param string $key
-	 *
-	 * @return mixed
-	 */
-	public static function get_object( $key ) {
-		return self::instance()->get( $key );
-	}
-
-	/**
-	 * Static set_object calls set
-	 *
-	 * @param string $key
-	 * @param mixed  $instance
-	 */
 	public static function set_object( string $key, $instance ): void {
-		self::instance()->set( $key, $instance );
+		self::$arr[ $key ] = $instance;
 	}
 
 	/**

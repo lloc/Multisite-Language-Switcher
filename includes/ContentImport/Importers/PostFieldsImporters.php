@@ -16,16 +16,11 @@ class PostFieldsImporters extends ImportersBaseFactory {
 	);
 
 	/**
-	 * Returns the factory details.
+	 * Returns the label of the content type this factory imports.
 	 *
-	 * @return \stdClass
+	 * @return string
 	 */
-	public function details() {
-		return (object) array(
-			'slug'      => static::TYPE,
-			'name'      => __( 'Post Fields', 'multisite-language-switcher' ),
-			'importers' => $this->importers_info(),
-			'selected'  => $this->selected(),
-		);
+	protected function name(): string {
+		return __( 'Post Fields', 'multisite-language-switcher' );
 	}
 }

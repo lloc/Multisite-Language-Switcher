@@ -15,7 +15,6 @@ class PostType extends ContentTypes {
 	 * Constructor
 	 */
 	public function __construct() {
-		$this->types   = self::get();
 		$this->request = $this->get_request();
 	}
 

@@ -34,84 +34,53 @@ class PostTag extends Main {
 	 * the requested search-term and then die silently
 	 */
 	public static function suggest(): void {
-		$json = new Json();
-
-		if ( Request::has_var( Fields::FIELD_BLOG_ID ) ) {
-			switch_to_blog(
-				Request::get_var( Fields::FIELD_BLOG_ID )
-			);
-
-			$post_type = Request::get( Fields::FIELD_POST_TYPE, '' );
-			$args      = array(
-				'taxonomy'   => sanitize_text_field( $post_type ),
-				'orderby'    => 'name',
-				'order'      => 'ASC',
-				'number'     => 10,
-				'hide_empty' => 0,
-			);
-
-			if ( Request::has_var( Fields::FIELD_S ) ) {
-				$args['search'] = sanitize_text_field(
-					Request::get_var( Fields::FIELD_S )
+		self::suggest_response(
+			'msls_post_tag_suggest_results',
+			'taxonomy',
+			function ( Json $json, bool $can_edit ): void {
+				$args = array(
+					'taxonomy'   => sanitize_text_field( Request::get( Fields::FIELD_POST_TYPE, '' ) ),
+					'orderby'    => 'name',
+					'order'      => 'ASC',
+					'number'     => 10,
+					'hide_empty' => 0,
 				);
-			}
 
-			/**
-			 * Overrides the query-args for the suggest fields
-			 *
-			 * @param array $args
-			 *
-			 * @since 0.9.9
-			 */
-			$args  = (array) apply_filters( 'msls_post_tag_suggest_args', $args );
-			$terms = Blog::current_user_can( (int) Request::get_var( Fields::FIELD_BLOG_ID ), 'edit_posts' ) ? get_terms( $args ) : array();
-			if ( ! is_array( $terms ) ) {
-				$terms = array();
-			}
-			foreach ( $terms as $term ) {
+				if ( Request::has_var( Fields::FIELD_S ) ) {
+					$args['search'] = sanitize_text_field( Request::get_var( Fields::FIELD_S ) );
+				}
+
 				/**
-				 * Manipulates the term object before using it
+				 * Overrides the query-args for the suggest fields
 				 *
-				 * @param int|string|\WP_Term $term
+				 * @param array $args
 				 *
 				 * @since 0.9.9
 				 */
-				$term = apply_filters( 'msls_post_tag_suggest_term', $term );
+				$args  = (array) apply_filters( 'msls_post_tag_suggest_args', $args );
+				$terms = $can_edit ? get_terms( $args ) : array();
 
-				if ( $term instanceof \WP_Term ) {
-					$json->add( $term->term_id, $term->name );
+				foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+					/**
+					 * Manipulates the term object before using it
+					 *
+					 * @param int|string|\WP_Term $term
+					 *
+					 * @since 0.9.9
+					 */
+					$term = apply_filters( 'msls_post_tag_suggest_term', $term );
+
+					if ( $term instanceof \WP_Term ) {
+						$json->add( $term->term_id, $term->name );
+					}
 				}
 			}
-			restore_current_blog();
-		}
-
-		/**
-		 * Filters the suggest results before encoding
-		 *
-		 * @param array<int, array{value: int, label: string}> $results
-		 * @param array<string, mixed> $context
-		 *
-		 * @since 2.12.0
-		 */
-		$results = (array) apply_filters(
-			'msls_post_tag_suggest_results',
-			$json->get(),
-			array(
-				'blog_id'   => Request::get_var( Fields::FIELD_BLOG_ID ),
-				'taxonomy'  => Request::get_var( Fields::FIELD_POST_TYPE ),
-				's'         => Request::get_var( Fields::FIELD_S ),
-				'source_id' => Request::get_var( Fields::FIELD_SOURCE_ID ),
-			)
 		);
-
-		wp_die( (string) wp_json_encode( $results ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	public static function init(): void {
-		$options    = msls_options();
-		$collection = msls_blog_collection();
-		$class      = $options->activate_autocomplete ? self::class : Classic::class;
-		$obj        = new $class( $options, $collection );
+		$class = msls_options()->activate_autocomplete ? self::class : Classic::class;
+		$obj   = $class::create();
 
 		$taxonomy = msls_content_types()->acl_request();
 		if ( '' !== $taxonomy ) {
@@ -267,35 +236,12 @@ class PostTag extends Main {
 	 * @return OptionsTaxInterface
 	 */
 	public function maybe_set_linked_term( OptionsTaxInterface $mydata ) {
-		if ( ! Request::isset( array( Fields::FIELD_MSLS_ID, Fields::FIELD_MSLS_LANG ) ) ) {
-			return $mydata;
-		}
-
-		$origin_lang = Request::get_var( Fields::FIELD_MSLS_LANG );
-
-		if ( isset( $mydata->{$origin_lang} ) ) {
-			return $mydata;
-		}
-
-		$origin_term_id = Request::get_var( Fields::FIELD_MSLS_ID );
-
-		$origin_blog_id = $this->collection->get_blog_id( $origin_lang );
-
-		if ( null === $origin_blog_id ) {
-			return $mydata;
-		}
-
-		switch_to_blog( $origin_blog_id );
-		$origin_term = get_term( $origin_term_id, $mydata->get_base_option() );
-		restore_current_blog();
-
-		if ( ! $origin_term instanceof \WP_Term ) {
-			return $mydata;
-		}
-
-		$mydata->{$origin_lang} = $origin_term_id;
-
-		return $mydata;
+		return $this->maybe_set_linked(
+			$mydata,
+			function ( $id ) use ( $mydata ): bool {
+				return get_term( $id, $mydata->get_base_option() ) instanceof \WP_Term;
+			}
+		);
 	}
 
 	/**

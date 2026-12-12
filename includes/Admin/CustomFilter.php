@@ -23,11 +23,9 @@ final class CustomFilter extends Main {
 	 * @codeCoverageIgnore
 	 */
 	public static function init(): void {
-		$options    = msls_options();
-		$collection = msls_blog_collection();
-		$obj        = new self( $options, $collection );
+		$obj = self::create();
 
-		if ( ! $options->is_excluded() ) {
+		if ( ! $obj->options->is_excluded() ) {
 			$post_type = msls_post_type()->get_request();
 			if ( ! empty( $post_type ) ) {
 				add_action( 'restrict_manage_posts', array( $obj, 'add_filter' ) );

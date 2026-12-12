@@ -63,7 +63,7 @@ final class Admin extends Main {
 	public static function init(): void {
 		$obj = Registry::get_object( __CLASS__ );
 		if ( ! $obj ) {
-			$obj = new self( msls_options(), msls_blog_collection() );
+			$obj = self::create();
 
 			Registry::set_object( __CLASS__, $obj );
 
