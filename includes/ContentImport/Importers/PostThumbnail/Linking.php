@@ -95,14 +95,22 @@ class Linking extends BaseImporter {
 			'post_status'    => 'inherit',
 		);
 
+		$linked = array(
+			'blog' => (int) $source_blog_id,
+			'post' => $source_post_thumbnail_id,
+		);
+
 		$found = get_posts(
 			array(
-				'post_type' => 'attachment',
-				'title'     => $attachment['post_title'] ?? '',
+				'post_type'      => 'attachment',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'meta_key'       => AttachmentPathFinder::LINKED, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+				'meta_value'     => maybe_serialize( $linked ), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
 			)
 		);
-		if ( isset( $found[0]->ID ) ) {
-			$dest_post_thumbnail_id = $found[0]->ID;
+		if ( isset( $found[0] ) ) {
+			$dest_post_thumbnail_id = (int) $found[0];
 			$this->logger->log_success( 'post-thumbnail/existing', $dest_post_thumbnail_id );
 		} else {
 			// Insert the attachment.
@@ -125,14 +133,7 @@ class Linking extends BaseImporter {
 				add_post_meta( $dest_post_thumbnail_id, $key, $value, true );
 			}
 
-			update_post_meta(
-				$dest_post_thumbnail_id,
-				AttachmentPathFinder::LINKED,
-				array(
-					'blog' => $source_blog_id,
-					'post' => $source_post_thumbnail_id,
-				)
-			);
+			update_post_meta( $dest_post_thumbnail_id, AttachmentPathFinder::LINKED, $linked );
 		}
 
 		$dest_post_thumbnail_set = set_post_thumbnail( $dest_post_id, $dest_post_thumbnail_id );

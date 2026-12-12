@@ -38,15 +38,15 @@ final class TestLinking extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return iterable<string, array{object[], int}>
+	 * @return iterable<string, array{int[], int}>
 	 */
 	public static function destinationAttachments(): iterable {
-		yield 'existing attachment is reused' => array( array( (object) array( 'ID' => 55 ) ), 55 );
+		yield 'existing attachment is reused' => array( array( 55 ), 55 );
 		yield 'new attachment is created' => array( array(), 66 );
 	}
 
 	/**
-	 * @param object[] $found
+	 * @param int[] $found
 	 */
 	#[Test]
 	#[DataProvider( 'destinationAttachments' )]
@@ -67,7 +67,21 @@ final class TestLinking extends MslsUnitTestCase {
 		);
 		Functions\when( 'untrailingslashit' )->alias( 'rtrim' );
 		Functions\when( 'wp_check_filetype' )->justReturn( array( 'type' => 'image/jpeg' ) );
-		Functions\when( 'get_posts' )->justReturn( $found );
+		Functions\when( 'maybe_serialize' )->alias( 'serialize' );
+		Functions\expect( 'get_posts' )->once()->with(
+			array(
+				'post_type'      => 'attachment',
+				'posts_per_page' => 1,
+				'fields'         => 'ids',
+				'meta_key'       => '_msls_linked',
+				'meta_value'     => serialize(
+					array(
+						'blog' => 1,
+						'post' => 7,
+					)
+				),
+			)
+		)->andReturn( $found );
 		Functions\when( 'wp_insert_attachment' )->justReturn( 66 );
 		Functions\when( 'add_post_meta' )->justReturn( true );
 		Functions\when( 'update_post_meta' )->justReturn( true );
