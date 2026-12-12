@@ -6,6 +6,8 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Db\SqlCacher;
 use lloc\Msls\Options\Query\Author;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function Brain\Monkey\Functions;
 
@@ -22,15 +24,19 @@ final class TestAuthor extends MslsUnitTestCase {
 		return new Author( $sql_cacher );
 	}
 
-	public function test_has_value_true(): void {
-		$this->assertTrue( $this->OptionsQueryAuthorFactory( 17 )->has_value( 'de_DE' ) );
+	public static function authorProvider(): iterable {
+		yield 'queried author' => array( 17, true );
+		yield 'no author' => array( 0, false );
 	}
 
-	public function test_has_value_false(): void {
-		$this->assertFalse( $this->OptionsQueryAuthorFactory( 0 )->has_value( 'de_DE' ) );
+	#[Test]
+	#[DataProvider( 'authorProvider' )]
+	public function has_value_depends_on_the_queried_author( int $author_id, bool $expected ): void {
+		$this->assertSame( $expected, $this->OptionsQueryAuthorFactory( $author_id )->has_value( 'de_DE' ) );
 	}
 
-	public function test_get_max_pages_from_the_counted_posts(): void {
+	#[Test]
+	public function get_max_pages_divides_the_counted_posts_by_the_page_size(): void {
 		Functions\expect( 'get_option' )->once()->andReturn( array() );
 		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 17 );
 
@@ -45,15 +51,19 @@ final class TestAuthor extends MslsUnitTestCase {
 		$this->assertEquals( 3, $test->get_max_pages( 'de_DE', Author::PAGINATION_ARCHIVE ) );
 	}
 
-	public function test_get_max_pages_without_posts(): void {
-		$this->assertEquals( 0, $this->OptionsQueryAuthorFactory( 0 )->get_max_pages( 'de_DE', Author::PAGINATION_ARCHIVE ) );
+	public static function noPagesProvider(): iterable {
+		yield 'archive without posts' => array( 0, Author::PAGINATION_ARCHIVE );
+		yield 'post split by nextpage' => array( 17, Author::PAGINATION_SINGLE );
 	}
 
-	public function test_get_max_pages_of_a_post_split_by_nextpage(): void {
-		$this->assertEquals( 0, $this->OptionsQueryAuthorFactory( 17 )->get_max_pages( 'de_DE', Author::PAGINATION_SINGLE ) );
+	#[Test]
+	#[DataProvider( 'noPagesProvider' )]
+	public function get_max_pages_without_archive_pages_gives_zero( int $author_id, string $pagination ): void {
+		$this->assertSame( 0, $this->OptionsQueryAuthorFactory( $author_id )->get_max_pages( 'de_DE', $pagination ) );
 	}
 
-	public function test_get_current_link_method(): void {
+	#[Test]
+	public function current_link_is_the_author_posts_url(): void {
 		Functions\expect( 'get_author_posts_url' )->once()->andReturn( 'https://msls.co/queried-author' );
 
 		$this->assertEquals( 'https://msls.co/queried-author', $this->OptionsQueryAuthorFactory( 42 )->get_current_link() );

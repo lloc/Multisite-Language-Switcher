@@ -7,30 +7,22 @@ use Brain\Monkey\Functions;
 use lloc\Msls\Admin\TranslationPicker\Page;
 use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestPage extends MslsUnitTestCase {
 
 	/**
-	 * @return array<string, array{string, string}>
+	 * @return iterable<string, array{string, string}>
 	 */
-	public static function page_slug_provider(): array {
-		$slugs = array(
-			'post'  => 'msls-translation-picker-post',
-			'page'  => 'msls-translation-picker-page',
-			'event' => 'msls-translation-picker-event',
-		);
-
-		$data = array();
-
-		foreach ( $slugs as $post_type => $expected ) {
-			$data[ $post_type ] = array( $post_type, $expected );
-		}
-
-		return $data;
+	public static function pageSlugs(): iterable {
+		yield 'post' => array( 'post', 'msls-translation-picker-post' );
+		yield 'page' => array( 'page', 'msls-translation-picker-page' );
+		yield 'event' => array( 'event', 'msls-translation-picker-event' );
 	}
 
-	#[DataProvider( 'page_slug_provider' )]
-	public function test_page_slug_includes_post_type( string $post_type, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'pageSlugs' )]
+	public function page_slug_includes_the_post_type( string $post_type, string $expected ): void {
 		$this->assertSame( $expected, Page::page_slug( $post_type ) );
 	}
 
@@ -38,28 +30,29 @@ final class TestPage extends MslsUnitTestCase {
 	 * Only the built-in post type lives on the bare edit.php, and an empty post type has
 	 * no parent at all.
 	 *
-	 * @return array<string, array{string, string}>
+	 * @return iterable<string, array{string, string}>
 	 */
-	public static function parent_slug_provider(): array {
-		return array(
-			'built-in post'   => array( 'post', 'edit.php' ),
-			'built-in page'   => array( 'page', 'edit.php?post_type=page' ),
-			'custom type'     => array( 'event', 'edit.php?post_type=event' ),
-			'empty post type' => array( '', '' ),
-		);
+	public static function parentSlugs(): iterable {
+		yield 'built-in post' => array( 'post', 'edit.php' );
+		yield 'built-in page' => array( 'page', 'edit.php?post_type=page' );
+		yield 'custom type' => array( 'event', 'edit.php?post_type=event' );
+		yield 'empty post type' => array( '', '' );
 	}
 
-	#[DataProvider( 'parent_slug_provider' )]
-	public function test_parent_slug( string $post_type, string $expected ): void {
+	#[Test]
+	#[DataProvider( 'parentSlugs' )]
+	public function parent_slug_points_to_the_list_of_the_post_type( string $post_type, string $expected ): void {
 		$this->assertSame( $expected, Page::parent_slug( $post_type ) );
 	}
 
-	public function test_new_slug(): void {
+	#[Test]
+	public function new_slug_adds_the_post_type_except_for_posts(): void {
 		$this->assertSame( 'post-new.php', Page::new_slug( 'post' ) );
 		$this->assertSame( 'post-new.php?post_type=page', Page::new_slug( 'page' ) );
 	}
 
-	public function test_url_uses_admin_url_and_query_arg(): void {
+	#[Test]
+	public function url_for_posts_adds_the_page_to_edit_php(): void {
 		Functions\expect( 'admin_url' )
 			->once()
 			->with( 'edit.php' )
@@ -81,7 +74,8 @@ final class TestPage extends MslsUnitTestCase {
 		);
 	}
 
-	public function test_url_for_non_post_post_type_routes_through_typed_parent(): void {
+	#[Test]
+	public function url_for_other_post_types_adds_the_page_to_their_list(): void {
 		Functions\expect( 'admin_url' )
 			->once()
 			->with( 'edit.php?post_type=page' )
@@ -104,33 +98,33 @@ final class TestPage extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return array<string, array{string, string, int|false}>
+	 * @return iterable<string, array{string, string, int|false}>
 	 */
-	public static function save_per_page_option_provider(): array {
-		return array(
-			'picker option'            => array( 'msls_tp_per_page', '42', 42 ),
-			'non-positive value'       => array( 'msls_tp_per_page', '0', Page::PER_PAGE_DEFAULT ),
-			'unrelated option ignored' => array( 'unrelated_option', '5', false ),
-		);
+	public static function perPageOptions(): iterable {
+		yield 'picker option' => array( 'msls_tp_per_page', '42', 42 );
+		yield 'non-positive value' => array( 'msls_tp_per_page', '0', Page::PER_PAGE_DEFAULT );
+		yield 'unrelated option ignored' => array( 'unrelated_option', '5', false );
 	}
 
 	/**
 	 * @param int|false $expected
 	 */
-	#[DataProvider( 'save_per_page_option_provider' )]
-	public function test_save_per_page_option( string $option, string $value, $expected ): void {
+	#[Test]
+	#[DataProvider( 'perPageOptions' )]
+	public function save_per_page_option_stores_only_the_picker_option( string $option, string $value, $expected ): void {
 		$this->assertSame( $expected, Page::save_per_page_option( false, $option, $value ) );
 	}
 
-	public function test_show_menu_defaults_to_true(): void {
-		Filters\expectApplied( 'msls_translation_picker_menu' )->once()->with( true, 'post' )->andReturnFirstArg();
-
-		$this->assertTrue( Page::show_menu( 'post' ) );
+	public static function menuFilterResults(): iterable {
+		yield 'filter keeps the default' => array( 'post', true );
+		yield 'filter turns the menu off' => array( 'page', false );
 	}
 
-	public function test_show_menu_can_be_filtered_off(): void {
-		Filters\expectApplied( 'msls_translation_picker_menu' )->once()->with( true, 'page' )->andReturn( false );
+	#[Test]
+	#[DataProvider( 'menuFilterResults' )]
+	public function show_menu_follows_the_filter( string $post_type, bool $filtered ): void {
+		Filters\expectApplied( 'msls_translation_picker_menu' )->once()->with( true, $post_type )->andReturn( $filtered );
 
-		$this->assertFalse( Page::show_menu( 'page' ) );
+		$this->assertSame( $filtered, Page::show_menu( $post_type ) );
 	}
 }

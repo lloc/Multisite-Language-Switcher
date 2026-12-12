@@ -5,26 +5,23 @@ namespace lloc\MslsTests\Cli;
 use Brain\Monkey\Functions;
 use lloc\Msls\Cli\Cli;
 use lloc\MslsTests\MslsUnitTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestCli extends MslsUnitTestCase {
 
-	private function CliFactory(): Cli {
-		return new Cli();
+	public static function blogLookups(): iterable {
+		yield 'blog found' => array( (object) array( 'userblog_id' => 1 ), 'Blog ID 1 has locale de_DE!' );
+		yield 'no blog' => array( null, 'No blog with locale de_DE found!' );
 	}
 
-	public function test_blog_success(): void {
-		Functions\expect( 'msls_blog' )->once()->with( 'de_DE' )->andReturn( (object) array( 'userblog_id' => 1 ) );
+	#[Test]
+	#[DataProvider( 'blogLookups' )]
+	public function blog_reports_the_blog_of_the_locale( ?object $blog, string $expected ): void {
+		Functions\expect( 'msls_blog' )->once()->with( 'de_DE' )->andReturn( $blog );
 
-		$this->expectOutputString( 'Blog ID 1 has locale de_DE!' );
+		$this->expectOutputString( $expected );
 
-		$this->CliFactory()->blog( array( 'de_DE' ), array() );
-	}
-
-	public function test_blog_error(): void {
-		Functions\expect( 'msls_blog' )->once()->with( 'de_DE' )->andReturnNull();
-
-		$this->expectOutputString( 'No blog with locale de_DE found!' );
-
-		$this->CliFactory()->blog( array( 'de_DE' ), array() );
+		( new Cli() )->blog( array( 'de_DE' ), array() );
 	}
 }

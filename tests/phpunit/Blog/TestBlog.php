@@ -9,6 +9,7 @@ use lloc\Msls\Options\Options;
 use lloc\Msls\Options\OptionsInterface;
 use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 final class TestBlog extends MslsUnitTestCase {
 
@@ -29,15 +30,18 @@ final class TestBlog extends MslsUnitTestCase {
 		return new Blog( $blog, 'Italiano' );
 	}
 
-	public function test_get_userblog_id(): void {
-		$this->assertEquals( 1, $this->BlogFactory()->userblog_id );
+	#[Test]
+	public function userblog_id_comes_from_the_blog_details(): void {
+		$this->assertSame( 1, $this->BlogFactory()->userblog_id );
 	}
 
-	public function test_get_description(): void {
-		$this->assertEquals( 'Italiano', $this->BlogFactory()->get_description() );
+	#[Test]
+	public function description_is_the_given_one(): void {
+		$this->assertSame( 'Italiano', $this->BlogFactory()->get_description() );
 	}
 
-	public function test_get_url_current(): void {
+	#[Test]
+	public function get_url_of_the_current_blog_gives_the_current_link(): void {
 		$url = 'https://msls.co/';
 
 		$option = \Mockery::mock( Options::class );
@@ -48,10 +52,11 @@ final class TestBlog extends MslsUnitTestCase {
 
 		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
 
-		$this->assertEquals( $url, $this->BlogFactory()->get_url( $option ) );
+		$this->assertSame( $url, $this->BlogFactory()->get_url( $option ) );
 	}
 
-	public function test_get_frontpage(): void {
+	#[Test]
+	public function get_url_on_the_front_page_gives_the_permalink(): void {
 		$url = 'https://msls.co/';
 
 		$option = \Mockery::mock( Options::class );
@@ -66,14 +71,19 @@ final class TestBlog extends MslsUnitTestCase {
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 
-		$this->assertEquals( $url, $this->BlogFactory()->get_url( $option ) );
+		$this->assertSame( $url, $this->BlogFactory()->get_url( $option ) );
 	}
 
-	public function test_get_url(): void {
-		$url = 'https://msls.co/';
+	public static function translationPermalinkProvider(): iterable {
+		yield 'published translation' => array( 'https://msls.co/', 'https://msls.co/' );
+		yield 'unpublished translation' => array( '', null );
+	}
 
+	#[Test]
+	#[DataProvider( 'translationPermalinkProvider' )]
+	public function get_url_gives_the_translation_or_null_when_unpublished( string $permalink, ?string $expected ): void {
 		$option = \Mockery::mock( Options::class );
-		$option->shouldReceive( 'get_translation_permalink' )->once()->andReturn( $url );
+		$option->shouldReceive( 'get_translation_permalink' )->once()->andReturn( $permalink );
 		$option->shouldReceive( 'get_permalink' )->never();
 		$option->shouldReceive( 'has_value' )->once()->andReturn( true );
 
@@ -86,28 +96,11 @@ final class TestBlog extends MslsUnitTestCase {
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 
-		$this->assertEquals( $url, $this->BlogFactory()->get_url( $option ) );
+		$this->assertSame( $expected, $this->BlogFactory()->get_url( $option ) );
 	}
 
-	public function test_get_url_unpublished_translation(): void {
-		$option = \Mockery::mock( Options::class );
-		$option->shouldReceive( 'get_translation_permalink' )->once()->andReturn( '' );
-		$option->shouldReceive( 'get_permalink' )->never();
-		$option->shouldReceive( 'has_value' )->once()->andReturn( true );
-
-		$collection = \Mockery::mock( Collection::class );
-		$collection->shouldReceive( 'get_current_blog_id' )->andReturn( 2 );
-
-		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
-		Functions\expect( 'is_front_page' )->atLeast()->once()->andReturn( false );
-		Functions\expect( 'is_home' )->atLeast()->once()->andReturn( false );
-		Functions\expect( 'switch_to_blog' )->once();
-		Functions\expect( 'restore_current_blog' )->once();
-
-		$this->assertNull( $this->BlogFactory()->get_url( $option ) );
-	}
-
-	public function test_get_url_custom_options_implementation(): void {
+	#[Test]
+	public function get_url_with_custom_options_uses_get_permalink(): void {
 		$url = 'https://msls.co/';
 
 		$option = \Mockery::mock( OptionsInterface::class );
@@ -123,10 +116,11 @@ final class TestBlog extends MslsUnitTestCase {
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 
-		$this->assertEquals( $url, $this->BlogFactory()->get_url( $option ) );
+		$this->assertSame( $url, $this->BlogFactory()->get_url( $option ) );
 	}
 
-	public function test_get_posts_page(): void {
+	#[Test]
+	public function get_url_on_the_posts_page_without_translation_gives_the_posts_page(): void {
 		$url = 'https://msls.co/sv/blogg/';
 
 		$option = \Mockery::mock( Options::class );
@@ -143,10 +137,11 @@ final class TestBlog extends MslsUnitTestCase {
 		Functions\expect( 'get_option' )->atLeast()->once()->andReturn( 42 );
 		Functions\expect( 'get_permalink' )->once()->with( 42 )->andReturn( $url );
 
-		$this->assertEquals( $url, $this->BlogFactory()->get_url( $option ) );
+		$this->assertSame( $url, $this->BlogFactory()->get_url( $option ) );
 	}
 
-	public function test_get_posts_page_with_translation(): void {
+	#[Test]
+	public function get_url_on_the_posts_page_with_translation_gives_the_translation(): void {
 		$url = 'https://msls.co/sv/blogg/';
 
 		$option = \Mockery::mock( Options::class );
@@ -162,97 +157,87 @@ final class TestBlog extends MslsUnitTestCase {
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 
-		$this->assertEquals( $url, $this->BlogFactory()->get_url( $option ) );
+		$this->assertSame( $url, $this->BlogFactory()->get_url( $option ) );
 	}
 
-	public function test_get_language(): void {
-		$this->assertEquals( 'it_IT', $this->BlogFactory()->get_language() );
+	#[Test]
+	public function language_comes_from_the_blog_option(): void {
+		$this->assertSame( 'it_IT', $this->BlogFactory()->get_language() );
 	}
 
-	public function test_get_alpha2(): void {
-		$this->assertEquals( 'it', $this->BlogFactory()->get_alpha2() );
+	#[Test]
+	public function alpha2_is_the_language_prefix(): void {
+		$this->assertSame( 'it', $this->BlogFactory()->get_alpha2() );
 	}
 
-	public function test_get_title(): void {
+	#[Test]
+	public function title_contains_the_blog_name_and_the_flag(): void {
 		Functions\expect( 'add_query_arg' )->once()->andReturn( 'https://msls.co/added-args' );
 
-		$this->assertEquals(
+		$this->assertSame(
 			'Test <span class="msls-icon-wrapper flag"><span class="flag-icon flag-icon-it">it_IT</span></span>',
 			$this->BlogFactory()->get_title()
 		);
 	}
 
 	/**
-	 * @return array<string, array{int, int, int}>
+	 * @return iterable<string, array{int, int, int}>
 	 */
-	public static function compare_provider(): array {
-		return array(
-			'equal values'                => array( 0, 0, 0 ),
-			'a below b'                   => array( 0, 1, - 1 ),
-			'a above b'                   => array( 1, 0, 1 ),
-			'negative a above negative b' => array( - 1, - 2, 1 ),
-			'negative a below negative b' => array( - 2, - 1, - 1 ),
-		);
+	public static function compareProvider(): iterable {
+		yield 'equal values' => array( 0, 0, 0 );
+		yield 'a below b' => array( 0, 1, - 1 );
+		yield 'a above b' => array( 1, 0, 1 );
+		yield 'negative a above negative b' => array( - 1, - 2, 1 );
+		yield 'negative a below negative b' => array( - 2, - 1, - 1 );
 	}
 
-	/**
-	 * Verify the _cmp-method
-	 */
-	#[DataProvider( 'compare_provider' )]
-	public function test__cmp_method( int $a, int $b, int $expected ): void {
-		$this->assertEquals( $expected, Blog::internal_cmp( $a, $b ) );
+	#[Test]
+	#[DataProvider( 'compareProvider' )]
+	public function internal_cmp_orders_two_values( int $a, int $b, int $expected ): void {
+		$this->assertSame( $expected, Blog::internal_cmp( $a, $b ) );
 
 		$obj = new Blog( null, null );
-		$this->assertEquals( $expected, $obj->internal_cmp( $a, $b ) );
+		$this->assertSame( $expected, $obj->internal_cmp( $a, $b ) );
 	}
 
-	/**
-	 * Verify the language-method
-	 */
-	public function test_language_cmp(): void {
+	#[Test]
+	public function language_cmp_of_equal_blogs_is_zero(): void {
 		$a = new Blog( null, null );
 		$b = new Blog( null, null );
 
-		$this->assertEquals( 0, $a->language( $a, $b ) );
+		$this->assertSame( 0, $a->language( $a, $b ) );
 	}
 
-	/**
-	 * Verify the description-method
-	 */
-	public function test_description_cmp(): void {
+	#[Test]
+	public function description_cmp_of_equal_blogs_is_zero(): void {
 		$a = new Blog( null, null );
 		$b = new Blog( null, null );
 
-		$this->assertEquals( 0, $a->description( $a, $b ) );
+		$this->assertSame( 0, $a->description( $a, $b ) );
 	}
 
-	public function test_get_blavatar_lazy(): void {
+	public static function blavatarProvider(): iterable {
+		yield 'lazy loading enabled' => array( true, ' loading="lazy"' );
+		yield 'lazy loading disabled' => array( false, '' );
+	}
+
+	#[Test]
+	#[DataProvider( 'blavatarProvider' )]
+	public function blavatar_adds_lazy_loading_only_when_enabled( bool $lazy, string $loading ): void {
 		Functions\expect( 'switch_to_blog' )->once();
 		Functions\expect( 'restore_current_blog' )->once();
 		Functions\expect( 'has_site_icon' )->once()->andReturn( true );
 		Functions\expect( 'get_site_icon_url' )->twice()->andReturn( 'https://msls.co/icons/abc.png' );
-		Functions\expect( 'wp_lazy_loading_enabled' )->once()->andReturn( true );
+		Functions\expect( 'wp_lazy_loading_enabled' )->once()->andReturn( $lazy );
 
-		$this->assertEquals(
-			'<img class="blavatar" src="https://msls.co/icons/abc.png" srcset="https://msls.co/icons/abc.png 2x" alt="" width="16" height="16" loading="lazy" />',
+		$this->assertSame(
+			'<img class="blavatar" src="https://msls.co/icons/abc.png" srcset="https://msls.co/icons/abc.png 2x" alt="" width="16" height="16"' . $loading . ' />',
 			$this->BlogFactory()->get_blavatar()
 		);
 	}
 
-	public function test_get_blavatar(): void {
-		Functions\expect( 'switch_to_blog' )->once();
-		Functions\expect( 'restore_current_blog' )->once();
-		Functions\expect( 'has_site_icon' )->once()->andReturn( true );
-		Functions\expect( 'get_site_icon_url' )->twice()->andReturn( 'https://msls.co/icons/abc.png' );
-		Functions\expect( 'wp_lazy_loading_enabled' )->once()->andReturn( false );
-
-		$this->assertEquals(
-			'<img class="blavatar" src="https://msls.co/icons/abc.png" srcset="https://msls.co/icons/abc.png 2x" alt="" width="16" height="16" />',
-			$this->BlogFactory()->get_blavatar()
-		);
-	}
-
-	public function test_current_user_can(): void {
+	#[Test]
+	public function current_user_can_checks_the_capability_on_the_given_site(): void {
 		Functions\expect( 'current_user_can_for_site' )->once()->with( 3, 'edit_post', 42 )->andReturn( true );
 
 		$this->assertTrue( Blog::current_user_can( 3, 'edit_post', 42 ) );
