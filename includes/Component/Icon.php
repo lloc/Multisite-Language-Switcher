@@ -15,12 +15,17 @@ abstract class Icon {
 	protected $map;
 
 	/**
+	 * @var array<string, array<string, string>>
+	 */
+	private static array $maps = array();
+
+	/**
 	 * Icon constructor
 	 */
 	public function __construct() {
-		$file_path = $this->get_include();
-
-		$this->map = ! is_null( $file_path ) && is_readable( $file_path ) ? require $file_path : array();
+		$file_path                  = (string) $this->get_include();
+		self::$maps[ $file_path ] ??= is_readable( $file_path ) ? require $file_path : array();
+		$this->map                  = self::$maps[ $file_path ];
 	}
 
 	/**

@@ -26,8 +26,16 @@ class Term extends Tax implements OptionsTaxInterface {
 	 */
 	public ?bool $with_front = true;
 
+	/**
+	 * @var array<class-string, bool>
+	 */
+	private static array $rewrite_handled = array();
+
 	public function handle_rewrite(): OptionsTaxInterface {
-		add_filter( Options::MSLS_GET_POSTLINK_HOOK, array( $this, 'check_base' ), 9, 2 );
+		if ( ! isset( self::$rewrite_handled[ static::class ] ) ) {
+			add_filter( Options::MSLS_GET_POSTLINK_HOOK, array( $this, 'check_base' ), 9, 2 );
+			self::$rewrite_handled[ static::class ] = true;
+		}
 
 		return $this;
 	}
