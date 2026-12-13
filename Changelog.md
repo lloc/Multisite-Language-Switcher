@@ -1,4 +1,5 @@
 ## Unreleased
+* Fix: importing the post fields into an existing page or custom post type turned it into a post. The import now keeps the type of the source post ([#226](https://github.com/lloc/Multisite-Language-Switcher/issues/226)).
 * Deprecated: `ImportLogger::get_levels_delimiter()` and `ImportLogger::set_levels_delimiter()`. The delimiter is always `/`.
 * Fix: importing a featured image with "Linking" reused any attachment of the target blog with the same title, even an unrelated file such as another `image.jpg`. It now reuses only the attachment that an earlier import created from the same source image.
 * Fix: labels and checkboxes on the settings page escaped their values twice, so a `&` showed up as `&amp;`.

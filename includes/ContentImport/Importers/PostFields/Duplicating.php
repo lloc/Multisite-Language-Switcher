@@ -37,10 +37,9 @@ class Duplicating extends BaseImporter {
 	 * @return array<string, mixed>
 	 */
 	public function import( array $data ) {
-		// Set the post type reading it from the request payload, if not possible, use the default one.
-		$data['post_type'] = $this->read_post_type_from_request( 'post' );
-
 		$source_post = $this->import_coordinates->source_post;
+
+		$data['post_type'] = $this->read_post_type_from_request( $source_post instanceof \WP_Post ? $source_post->post_type : 'post' );
 
 		foreach ( $this->filter_fields() as $field ) {
 			$value          = $source_post->{$field};
