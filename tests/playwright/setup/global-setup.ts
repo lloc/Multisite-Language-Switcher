@@ -34,14 +34,38 @@ const POSTS_PER_PAGE = 1;
 
 type Created = { id: number; slug: string; link: string };
 
-function wpEnvCli(command: string): string {
+const WP_ENV_LOCK = path.join(ARTIFACTS_DIR, 'wp-env.lock');
+
+function withWpEnvLock<T>(fn: () => T): T {
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    try {
+      fs.mkdirSync(WP_ENV_LOCK);
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST' || Date.now() > deadline) {
+        throw e;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+  try {
+    return fn();
+  } finally {
+    fs.rmdirSync(WP_ENV_LOCK);
+  }
+}
+
+export function wpEnvCli(command: string): string {
   // wp-env prints status lines on stdout (ℹ Starting…, ✔ Ran…). Strip those
   // so callers see only the command output. --quiet is parsed as a positional
   // argument by Docker exec, so we filter post-hoc instead.
-  const raw = execSync(`npx wp-env run tests-cli ${command}`, {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const raw = withWpEnvLock(() =>
+    execSync(`npx wp-env run tests-cli ${command}`, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  );
   return raw
     .split('\n')
     .filter((line) => !/^[ℹ✔✖]/.test(line))
@@ -154,7 +178,7 @@ function ensureMslsBlogLanguages(): void {
       display: '0',
       sort_by_description: '',
       activate_autocomplete: '',
-      activate_content_import: '',
+      activate_content_import: slug === 'de' ? '1' : '',
       only_with_translation: '',
       output_current_blog: '1',
       content_filter: '1',
@@ -193,7 +217,7 @@ function deleteSeededPosts(): void {
   for (const sub of SUBSITES) {
     const url = urlFor(sub.slug);
     const idsRaw = wpEnvCli(
-      `wp post list --post_type=post --field=ID --format=ids --url=${url}`
+      `wp post list --post_type=post,page --post_status=any --field=ID --format=ids --url=${url}`
     );
     const existing = idsRaw.split(/\s+/).filter(Boolean);
     if (existing.length > 0) {
@@ -202,10 +226,11 @@ function deleteSeededPosts(): void {
   }
 }
 
-function createPostSet(
+export function createPostSet(
   slugPrefix: string,
   titlePrefix: string,
-  bodies: Record<Subsite['slug'], string>
+  bodies: Record<Subsite['slug'], string>,
+  postType = 'post'
 ): Record<Subsite['slug'], Created> {
   const created: Record<Subsite['slug'], Created> = {} as Record<
     Subsite['slug'],
@@ -227,7 +252,7 @@ function createPostSet(
       .replace(/"/g, '\\"');
 
     const idRaw = wpEnvCli(
-      `wp post create --post_type=post --post_status=publish --post_title="${titleEsc}" --post_name=${slugForUrl} --post_content="${bodyEsc}" --porcelain --url=${url}`
+      `wp post create --post_type=${postType} --post_status=publish --post_title="${titleEsc}" --post_name=${slugForUrl} --post_content="${bodyEsc}" --porcelain --url=${url}`
     );
     const id = parseInt(idRaw, 10);
     if (!Number.isFinite(id) || id <= 0) {
@@ -246,7 +271,7 @@ function createPostSet(
   return created;
 }
 
-function linkTranslations(created: Record<Subsite['slug'], Created>): void {
+export function linkTranslations(created: Record<Subsite['slug'], Created>): void {
   // Translation links are stored per-blog as the WP option `msls_<post_id>`
   // — a map of foreign-language codes to the post id on that subsite. See
   // includes/Options/Options.php (PREFIX 'msls', SEPARATOR '_'). REST/meta
@@ -296,6 +321,9 @@ function seedTranslationLinkedPosts(): void {
 }
 
 async function globalSetup(): Promise<void> {
+  fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
+  fs.rmSync(WP_ENV_LOCK, { recursive: true, force: true });
+
   if (process.env.MSLS_SKIP_E2E_SEED === '1') {
     return;
   }
