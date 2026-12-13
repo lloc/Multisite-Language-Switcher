@@ -135,20 +135,24 @@ class ImportLogger {
 	}
 
 	/**
-	 * Returns the string that will be used to split paths into levels.
+	 * @deprecated 3.2.0 The delimiter is always '/'.
 	 *
 	 * @return string
 	 */
 	public function get_levels_delimiter(): string {
+		_deprecated_function( __METHOD__, '3.2.0' );
+
 		return $this->levels_delimiter;
 	}
 
 	/**
-	 * Sets the string that will be used to split paths into levels.
+	 * @deprecated 3.2.0 The delimiter is always '/'.
 	 *
 	 * @param non-empty-string $levels_delimiter
 	 */
 	public function set_levels_delimiter( string $levels_delimiter ): void {
+		_deprecated_function( __METHOD__, '3.2.0' );
+
 		$this->levels_delimiter = $levels_delimiter;
 	}
 

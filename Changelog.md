@@ -1,4 +1,5 @@
 ## Unreleased
+* Deprecated: `ImportLogger::get_levels_delimiter()` and `ImportLogger::set_levels_delimiter()`. The delimiter is always `/`.
 * Fix: importing a featured image with "Linking" reused any attachment of the target blog with the same title, even an unrelated file such as another `image.jpg`. It now reuses only the attachment that an earlier import created from the same source image.
 * Fix: labels and checkboxes on the settings page escaped their values twice, so a `&` showed up as `&amp;`.
 * Change: WordPress 6.4 is the new minimum. The admin post list and the quick create load the translation links with `wp_prime_option_caches()`.
