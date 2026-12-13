@@ -171,6 +171,13 @@ class Main {
 			restore_current_blog();
 		}
 
+		$context = array(
+			'blog_id'   => Request::get_var( Fields::FIELD_BLOG_ID ),
+			$type_key   => Request::get_var( Fields::FIELD_POST_TYPE ),
+			's'         => Request::get_var( Fields::FIELD_S ),
+			'source_id' => Request::get_var( Fields::FIELD_SOURCE_ID ),
+		);
+
 		/**
 		 * Filters the suggest results before encoding
 		 *
@@ -179,16 +186,7 @@ class Main {
 		 *
 		 * @since 2.12.0
 		 */
-		$results = (array) apply_filters( // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- both callers pass a literal "msls_" hook name.
-			$results_hook,
-			$json->get(),
-			array(
-				'blog_id'   => Request::get_var( Fields::FIELD_BLOG_ID ),
-				$type_key   => Request::get_var( Fields::FIELD_POST_TYPE ),
-				's'         => Request::get_var( Fields::FIELD_S ),
-				'source_id' => Request::get_var( Fields::FIELD_SOURCE_ID ),
-			)
-		);
+		$results = (array) apply_filters( $results_hook, $json->get(), $context ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- both callers pass a literal "msls_" hook name.
 
 		wp_die( (string) wp_json_encode( $results ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}

@@ -69,10 +69,6 @@
     ],
     "phpunit:clover": "@php -d xdebug.mode=coverage vendor/bin/phpunit --coverage-clover tests/coverage.xml",
     "phpunit:html": "@php -d xdebug.mode=coverage vendor/bin/phpunit --coverage-html tests/coverage",
-    "playwright": [
-      "npx playwright install --with-deps",
-      "npx playwright test"
-    ],
     "diagram:class": "vendor/bin/php-class-diagram --php8 includes > docs/diagrams/msls-class.puml",
     "diagram:package": "vendor/bin/php-class-diagram --package-diagram --php8 includes > docs/diagrams/msls-package.puml"
   },
