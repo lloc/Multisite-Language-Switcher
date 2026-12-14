@@ -6,7 +6,7 @@ Tags: multilingual, multisite, language, switcher, localization
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.1.1
+Stable tag: 3.2.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -93,6 +93,21 @@ Please visit the [MSLS website](https://msls.co/) or use the [WordPress support 
 
 == Changelog ==
 
+= 3.2.0 =
+
+* New: the alternate links in `<head>` include an `hreflang="x-default"` entry, switched on by default. The setting "hreflang x-default" in the advanced options picks its target: the main site of the network, a specific site, or none to switch it off. Use the same setting on every site.
+* Changed: WordPress 6.4 is the new minimum.
+* Changed: alternate links are only printed when a page exists in at least two languages.
+* Fix: trashing a post from the post list, with a bulk action or in the classic editor removed the translation links of its whole group. Trashing no longer touches the links, so restoring a post brings them back. Deleting a post or term for good only removes it from its translations.
+* Fix: a linked translation that is not published (draft, pending, private, trashed) is left out of the alternate links instead of pointing to the home page of its blog.
+* Fix: when two sites share a language, its hreflang code appears only once.
+* Fix: importing content into a page or a custom post type turned it into a post.
+* Fix: importing a featured image with "Linking" could reuse an unrelated image of the target site with the same file name.
+* Fix: the content import could continue on the wrong site after an importer stopped early.
+* Fix: date and author archives counted pages and attachments, so the switcher could link to a page that does not exist.
+* Fix: with a persistent object cache, cached query results could be wrong or outdated.
+* Fix: labels and checkboxes on the settings page showed `&amp;` instead of `&`.
+
 = 3.1.1 =
 
 * Security: the post and term suggestions in the metabox only answer users who can edit posts on the blog they search, and they skip posts the user may not read. Before, any logged-in user could list the titles of drafts and private posts on every blog of the network.
@@ -155,7 +170,9 @@ The full history is kept in the separate [Changelog](https://github.com/lloc/Mul
 
 = 3.2.0 =
 
-Requires WordPress 6.4 or later.
+Requires WordPress 6.4 or later. Pages in several languages now get an hreflang x-default
+link; set "hreflang x-default" to none to switch it off. Trashing a post no longer removes
+the translation links of its whole group.
 
 = 3.1.1 =
 

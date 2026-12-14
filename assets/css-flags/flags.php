@@ -3,17 +3,20 @@
 /**
  * File is auto-generated
  *
- * 135 translations-teams for WordPress found
+ * 138 translations-teams for WordPress found
  */
 // Unhandled language: am (Amharic)
 // Unhandled language: arg (Aragonese)
 // Unhandled language: ar (Arabic)
+// Unhandled language: bcc (Balochi Southern)
 // Unhandled language: dsb (Lower Sorbian)
 // Unhandled language: fo (Faroese)
 // Unhandled language: fy (Frisian)
 // Unhandled language: hsb (Upper Sorbian)
 // Unhandled language: kn (Kannada)
+// Unhandled language: kmr (Kurdish (Kurmanji))
 // Unhandled language: kir (Kyrgyz)
+// Unhandled language: lug (Luganda)
 // Unhandled language: pcm (Nigerian Pidgin)
 // Unhandled language: snd (Sindhi)
 // Unhandled language: sw (Swahili)
@@ -35,11 +38,11 @@ return array(
 	'cs_CZ'          => 'flag-icon-cz',
 	'cy'             => 'flag-icon-gb-wls',
 	'da_DK'          => 'flag-icon-dk',
-	'de_AT'          => 'flag-icon-at',
 	'de_CH'          => 'flag-icon-ch',
-	'de_DE_formal'   => 'flag-icon-de',
-	'de_DE'          => 'flag-icon-de',
 	'de_CH_informal' => 'flag-icon-ch',
+	'de_DE'          => 'flag-icon-de',
+	'de_DE_formal'   => 'flag-icon-de',
+	'de_AT'          => 'flag-icon-at',
 	'dzo'            => 'flag-icon-bt',
 	'el'             => 'flag-icon-gr',
 	'en_AU'          => 'flag-icon-au',
@@ -48,9 +51,8 @@ return array(
 	'en_CA'          => 'flag-icon-ca',
 	'en_GB'          => 'flag-icon-gb',
 	'eo'             => 'flag-icon-eu',
+	'es_ES'          => 'flag-icon-es',
 	'es_AR'          => 'flag-icon-ar',
-	'es_MX'          => 'flag-icon-mx',
-	'es_CL'          => 'flag-icon-cl',
 	'es_PE'          => 'flag-icon-pe',
 	'es_VE'          => 'flag-icon-ve',
 	'es_EC'          => 'flag-icon-ec',
@@ -58,16 +60,17 @@ return array(
 	'es_UY'          => 'flag-icon-uy',
 	'es_PR'          => 'flag-icon-pr',
 	'es_GT'          => 'flag-icon-gt',
-	'es_ES'          => 'flag-icon-es',
+	'es_CL'          => 'flag-icon-cl',
 	'es_CO'          => 'flag-icon-co',
 	'es_CR'          => 'flag-icon-cr',
+	'es_MX'          => 'flag-icon-mx',
 	'et'             => 'flag-icon-ee',
 	'eu'             => 'flag-icon-es',
 	'fa_IR'          => 'flag-icon-ir',
 	'fa_AF'          => 'flag-icon-af',
 	'fi'             => 'flag-icon-fi',
-	'fr_CA'          => 'flag-icon-ca',
 	'fr_FR'          => 'flag-icon-fr',
+	'fr_CA'          => 'flag-icon-ca',
 	'fr_BE'          => 'flag-icon-be',
 	'fur'            => 'flag-icon-it',
 	'gd'             => 'flag-icon-gb-sct',
@@ -101,9 +104,9 @@ return array(
 	'my_MM'          => 'flag-icon-mm',
 	'nb_NO'          => 'flag-icon-no',
 	'ne_NP'          => 'flag-icon-np',
-	'nl_NL'          => 'flag-icon-nl',
-	'nl_NL_formal'   => 'flag-icon-nl',
 	'nl_BE'          => 'flag-icon-be',
+	'nl_NL_formal'   => 'flag-icon-nl',
+	'nl_NL'          => 'flag-icon-nl',
 	'nn_NO'          => 'flag-icon-no',
 	'oci'            => 'flag-icon-es-ca',
 	'pa_IN'          => 'flag-icon-in',
@@ -137,8 +140,8 @@ return array(
 	'ur'             => 'flag-icon-pk',
 	'uz_UZ'          => 'flag-icon-uz',
 	'vi'             => 'flag-icon-vn',
-	'zh_CN'          => 'flag-icon-cn',
 	'zh_TW'          => 'flag-icon-tw',
+	'zh_CN'          => 'flag-icon-cn',
 	'zh_HK'          => 'flag-icon-hk',
 );
 
