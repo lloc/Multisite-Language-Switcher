@@ -13,7 +13,10 @@ Thanks to everyone who reported a vulnerability responsibly.
 
 ## Translators
 
-Thanks to all translators for their great work.
+The translations are maintained by the WordPress Polyglots on
+[translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/multisite-language-switcher/).
+Thanks to all translators for their great work, and to those who
+translated the plugin before translate.wordpress.org existed:
 
 *  German (de_DE) - [Dennis Ploetner](http://lloc.de/) 
 *  Italian (it_IT) - [Antonella Cucinelli](http://www.freely.de/it/)
@@ -43,9 +46,3 @@ Thanks to all translators for their great work.
 *  Norwegian (nb_NO) - Ibrahim Qraiqe
 *  Bulgarian (bg_BG) - [Vencislav Raev](http://www.catblue.net/)
 *  Mexican Spanish (es_MX) - [Fernando Mata](https://fernandomata.mx/)
-
-You can translate this plugin on [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/multisite-language-switcher/), or if you prefer and have created your own language pack, or have an update of an 
-existing one, you can [send me](mailto:re@lloc.de) your gettext PO 
-and MO so that I can bundle it into the Multisite Language Switcher. 
-You can download the latest POT file
-[from here](https://github.com/lloc/Multisite-Language-Switcher/blob/master/languages/default.pot).
