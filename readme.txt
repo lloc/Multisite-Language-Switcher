@@ -45,7 +45,7 @@ snippets in the [developer documentation](https://github.com/lloc/Multisite-Lang
 
 = I have no language options in the General settings. =
 
-You might read first [WordPress in your language](http://codex.wordpress.org/WordPress_in_Your_Language).
+You might read first [WordPress in your language](https://developer.wordpress.org/advanced-administration/before-install/in-your-language/).
 
 = But I'd like the interface to stay in English. =
 
@@ -57,7 +57,7 @@ It's up to you - of course. But yes, if you want to use the Multisite Language S
 
 = How can I automatically redirect users based on the browser language? =
 
-The Multisite Language Switcher does not redirect the users automatically. I'm not sure if the plugin should do that.
+The Multisite Language Switcher does not redirect users automatically, and it won't. Search engines follow such redirects, which can hurt the indexing of your other languages. Let the visitors choose with the switcher.
 
 = How can I add the Multisite Language Switcher to the nav menu of my blog? =
 

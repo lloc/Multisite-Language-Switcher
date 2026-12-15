@@ -102,4 +102,38 @@ test.describe('MSLS admin — content import', () => {
       wpEnvCli(`wp post meta get ${second} _thumbnail_id --url=${DE}`)
     ).toBe(wpEnvCli(`wp post meta get ${first} _thumbnail_id --url=${DE}`));
   });
+
+  test('imports into an existing linked page', async ({ page }) => {
+    const id = Number(
+      wpEnvCli(
+        `wp post create --post_type=page --post_status=draft --post_title="Existing" --post_content="<p>Old body.</p>" --porcelain --url=${DE}`
+      )
+    );
+    imported.push(id);
+    wpEnvCli(
+      `wp option update msls_${id} '{"en_US":${sourceId}}' --format=json --url=${DE}`
+    );
+    wpEnvCli(
+      `wp option update msls_${sourceId} '{"de_DE":${id}}' --format=json --url=${ROOT}`
+    );
+
+    await page.goto(`${DE}/wp-admin/post.php?post=${id}&action=edit`);
+    const form = page.locator(`#msls-import-dialog-1-${sourceId} form`);
+    await expect(form).toHaveCount(1, { timeout: 15_000 });
+
+    await Promise.all([
+      page.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().includes('/wp-admin/post.php')
+      ),
+      form.evaluate((el: HTMLFormElement) => el.submit()),
+    ]);
+    await page.waitForLoadState();
+
+    expect(field(id, 'post_type', DE)).toBe('page');
+    expect(field(id, 'post_title', DE)).toBe(TITLE);
+    expect(field(id, 'post_content', DE)).toContain('Imported body.');
+    expect(
+      Number(wpEnvCli(`wp post meta get ${id} _thumbnail_id --url=${DE}`))
+    ).toBeGreaterThan(0);
+  });
 });
