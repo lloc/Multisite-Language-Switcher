@@ -133,6 +133,27 @@ request is not an archive. Use it to get translation URLs for date- or
 archive-based pages, which `msls_get_permalink()` already wraps but which
 you might need to query in more detail.
 
+## REST API field
+
+### msls_translations
+
+A read-only field on every post type that MSLS supports (`msls_supported_post_types`),
+so it appears in the core endpoints such as `/wp-json/wp/v2/posts/<id>` and
+`/wp-json/wp/v2/pages/<id>`. It maps the locale of each linked translation on
+another blog to its permalink:
+
+```json
+"msls_translations": {
+    "de_DE": "https://example.com/de/hallo-welt/",
+    "fr_FR": "https://example.com/fr/bonjour-le-monde/"
+}
+```
+
+Only published translations are listed, the post itself is not. Without any
+published translation the field is an empty object (`{}`). The URLs pass through
+the `msls_options_get_permalink` filter, like the ones in the switcher.
+Limit the response with `?_fields=id,msls_translations`.
+
 ## Internal helpers
 
 ### msls_return_void

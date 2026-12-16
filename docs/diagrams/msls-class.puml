@@ -1,4 +1,9 @@
 @startuml class-diagram
+  class "Container\n<b>Accessor for the service container, built on first use</b>" as Container {
+    -container : ?ServiceContainer
+    {static} +get()
+    {static} +reset()
+  }
   class "Plugin\n<b>Provides functionalities for general hooks and activation/deactivation</b>" as Plugin {
     #options : Options
     +__construct(options)
@@ -10,11 +15,18 @@
     {static} +dirname(path)
     {static} +file()
     {static} +path()
-    +init_i18n_support()
     {static} +message_handler(message, css_class)
     {static} +activate()
     {static} +uninstall()
     {static} +cleanup()
+  }
+  class "ServiceContainer\n<b>Container for the service definitions of config.php</b>" as ServiceContainer {
+    -definitions : array<string, mixed>
+    -resolved : array<string, mixed>
+    +__construct(definitions)
+    +has(id)
+    +get(id)
+    -resolve(id)
   }
   package Options as Options {
     interface "OptionsInterface" as Options_OptionsInterface {
@@ -40,7 +52,14 @@
       +delete()
       +set(arr)
       +get_permalink(language)
+      +get_translation_permalink(language)
       +get_postlink(language)
+      +get_max_pages(language, context)
+      {static} #count_published(post_type)
+      {static} #count_search_posts()
+      {static} #count_query_posts(args)
+      {static} #count_content_pages(post_id)
+      {static} #posts_to_pages(count)
       +get_tax_query()
       +get_current_link()
       +is_excluded()
@@ -53,12 +72,24 @@
       +get_available_languages()
       {static} +check_for_blog_slug(url, options)
       +get_icon_type()
+      +get_x_default()
+    }
+    class "Unlinker\n<b>Removes a deleted post or term from the translations it was linked to</b>" as Options_Unlinker {
+      #collection : Collection|null
+      +__construct(collection)
+      {static} +init()
+      +delete_post(post_id)
+      +delete_term(term_id)
+      +unlink(object_id, class_name)
+      #get_collection()
     }
     package Post as Options.Post {
       class "Post\n<b>Post options</b>" as Options_Post_Post {
         #autoload : bool
         +get_postlink(language)
         +get_current_link()
+        +get_max_pages(language, context)
+        #get_post_id(language)
       }
     }
     package Tax as Options.Tax {
@@ -66,6 +97,7 @@
       }
       class "Term\n<b>OptionsTaxTerm</b>" as Options_Tax_Term {
         +with_front : bool
+        -rewrite_handled : array<class-string, bool>
         +handle_rewrite()
         +check_base(url, options)
         {static} #get_base_defined(tax_query)
@@ -80,6 +112,9 @@
         +get_postlink(language)
         +get_permalink(language)
         +get_current_link()
+        +get_max_pages(language, context)
+        #get_term_id(language)
+        {static} #count_term_posts(term)
         +get_term_link(term_id)
         {static} +get_base_option()
       }
@@ -95,6 +130,7 @@
         {static} +get_params()
         +has_value(language)
         +get_current_link()
+        +get_max_pages(language, context)
       }
       class "Day\n<b>OptionsQueryDay</b>" as Options_Query_Day {
         #year : int
@@ -102,7 +138,7 @@
         #day : int
         +__construct(sql_cache)
         {static} +get_params()
-        +has_value(language)
+        #count_posts()
         +get_current_link()
       }
       class "Month\n<b>OptionsQueryMonth</b>" as Options_Query_Month {
@@ -110,14 +146,14 @@
         #monthnum : int
         +__construct(sql_cache)
         {static} +get_params()
-        +has_value(language)
+        #count_posts()
         +get_current_link()
       }
       class "Year\n<b>OptionsQueryYear</b>" as Options_Query_Year {
         #year : int
         +__construct(sql_cache)
         {static} +get_params()
-        +has_value(language)
+        #count_posts()
         +get_current_link()
       }
       class "Query\n<b>OptionsQuery</b>" as Options_Query_Query {
@@ -126,14 +162,17 @@
         +__construct(sql_cache)
         {static} +get_params()
         {static} +create(id)
+        +has_value(language)
+        #count_posts()
         +get_permalink(language)
         +get_postlink(language)
+        +get_max_pages(language, context)
       }
       class "Author\n<b>OptionsQueryAuthor</b>" as Options_Query_Author {
         #author_id : int
         +__construct(sql_cache)
         {static} +get_params()
-        +has_value(language)
+        #count_posts()
         +get_current_link()
       }
     }
@@ -166,7 +205,7 @@
       +set_importer_for(importer_type, slug)
     }
     class "MetaBox" as ContentImport_MetaBox {
-      #data : array<string, mixed>
+      #data : array<int, array<string, string>>
       +render()
       #inline_thickbox_url(data)
       +print_modal_html()
@@ -216,6 +255,7 @@
       +set_relations(relations)
       +handle_import(data)
       #pre_flight_check()
+      -is_import_request()
       +parse_sources()
       #get_the_blog_post_ID(blog_id)
       #insert_blog_post(blog_id, data)
@@ -233,6 +273,7 @@
         #transient : string
         #import_coordinates : ImportCoordinates
         +write(data)
+        -code_list(label, keys)
         #get_section_html(section_title, entries, escape_entries)
         +show_last_log(output)
         +set_import_coordinates(import_coordinates)
@@ -260,7 +301,7 @@
       }
       class "PostFieldsImporters" as ContentImport_Importers_PostFieldsImporters {
         #importers_map : array<string, class-string<Importer>>
-        +details()
+        #name()
       }
       class "Map" as ContentImport_Importers_Map {
         +make(import_coordinates)
@@ -268,29 +309,30 @@
       }
       class "TermsImporters" as ContentImport_Importers_TermsImporters {
         #importers_map : array<string, class-string<Importer>>
-        +details()
+        #name()
       }
       class "WithRequestPostAttributes\n<b>Trait WithRequestPostAttributes</b>" as ContentImport_Importers_WithRequestPostAttributes {
         #read_post_type_from_request(preset)
       }
       class "PostThumbnailImporters" as ContentImport_Importers_PostThumbnailImporters {
         #importers_map : array<string, class-string<Importer>>
-        +details()
+        #name()
       }
       class "PostMetaImporters" as ContentImport_Importers_PostMetaImporters {
         #importers_map : array<string, class-string<Importer>>
-        +details()
+        #name()
       }
       class "ImportersBaseFactory" as ContentImport_Importers_ImportersBaseFactory {
         #importers_map : array<string, class-string<Importer>>
         +make(import_coordinates)
         +details()
+        #name()
         +selected()
         #importers_info()
       }
       class "AttachmentsImporters" as ContentImport_Importers_AttachmentsImporters {
         #importers_map : array<string, class-string<Importer>>
-        +details()
+        #name()
       }
       interface "ImportersFactory" as ContentImport_Importers_ImportersFactory {
         +make(import_coordinates)
@@ -316,7 +358,7 @@
           #reset_taxonomies : string[]
           {static} +info()
           +import(data)
-          #create_local_term(term, msls_term, dest_lang)
+          #create_local_term(term, msls_term, dest_lang, meta)
           #filter_term_meta(meta, term)
           #update_object_terms(object_id, dest_term_id, taxonomy)
         }
@@ -336,10 +378,32 @@
       }
     }
   }
+  package Compat as Compat {
+    class "Aliases\n<b>Backwards-compatibility aliases for the classes that were restructured from the flat</b>" as Compat_Aliases {
+      {static} +register()
+    }
+  }
   package Frontend as Frontend {
     class "ShortCode" as Frontend_ShortCode {
       {static} +init()
       {static} +render_widget(atts, content, tag)
+    }
+    class "Pagination\n<b>Keeps the page of a paginated request in the links of the switcher</b>" as Frontend_Pagination {
+      #paged : int
+      #page : int
+      {static} +create()
+      +__construct(paged, page)
+      +is_active()
+      +get_context()
+      +get_page()
+      +get(url, options, language)
+      #add_paged(url, page)
+      #add_page(url, page)
+      #add_path(url, path)
+      #using_trailing_slashes()
+      #using_permalinks(url)
+      {static} #has_query_route(url)
+      #get_pagination_base()
     }
     class "ContentFilter" as Frontend_ContentFilter {
       #options : Options
@@ -361,6 +425,9 @@
       {static} +init()
       +get(display, filter, exists)
       +get_alternate_links()
+      #remove_own_x_default(arr, own)
+      #get_x_default_url(urls)
+      +has_x_default_filter()
       +__toString()
       +get_tags()
       +set_tags(arr)
@@ -412,6 +479,7 @@
     }
     class "PostListActions\n<b>Injects the "Add from Translation" page-title-action on edit.php.</b>" as Admin_PostListActions {
       {static} +init()
+      {static} +show_button(post_type)
       {static} +has_source_blogs()
       {static} +inject_button()
     }
@@ -424,7 +492,10 @@
       +get_input_array(object_id)
       +is_autosave(post_id)
       +verify_nonce()
+      +current_user_can_edit(blog_id, object_id, class_name)
       +delete(object_id)
+      {static} #suggest_response(results_hook, type_key, fetch)
+      #maybe_set_linked(mydata, exists)
       #save(object_id, class_name)
     }
     class "MetaBox\n<b>Meta box for the edit mode of the (custom) post types</b>" as Admin_MetaBox {
@@ -436,6 +507,7 @@
       +render_options(type, msls_id)
       +render_option(post_id, msls_id)
       +render_input()
+      -render_rows(row, output)
       -get_create_new_link(type, language, post_id, origin_language, linked_post_id)
       +set(post_id)
       +maybe_set_linked_post(mydata)
@@ -475,6 +547,7 @@
       +reference_user()
       +description()
       +content_priority()
+      +x_default()
       +render_rewrite(key)
       +validate(arr)
       +set_blog_language(arr)
@@ -482,6 +555,7 @@
     class "CustomColumn\n<b>Handling of existing/not existing translations in the backend listings of</b>" as Admin_CustomColumn {
       {static} +init()
       #add_hooks()
+      +prime_caches(which)
       +th(columns)
       +td(column_name, item_id)
     }
@@ -501,7 +575,9 @@
         {static} +register()
         {static} +on_page_load(post_type)
         {static} +reorder_submenu()
+        {static} +show_menu(post_type)
         {static} +parent_slug(post_type)
+        {static} +new_slug(post_type)
         {static} +page_slug(post_type)
         {static} +url(post_type)
         {static} +enqueue(target_blog_id)
@@ -531,8 +607,8 @@
     }
     package PostTag as Admin.PostTag {
       class "Classic\n<b>Post Tag Classic</b>" as Admin_PostTag_Classic {
-        +add_input(taxonomy)
-        +edit_input(tag, taxonomy)
+        #get_add_formats()
+        #get_edit_formats()
         +the_input(tag, title_format, item_format)
         +print_option(blog, type, mydata, item_format)
       }
@@ -544,6 +620,8 @@
         +the_input(tag, title_format, item_format)
         +set(term_id)
         +maybe_set_linked_term(mydata)
+        #get_add_formats()
+        #get_edit_formats()
         #get_select_title()
       }
     }
@@ -551,6 +629,7 @@
   package Component as Component {
     class "Icon\n<b>Class Icon</b>" as Component_Icon {
       #map : string[]
+      -maps : array<string, array<string, string>>
       +__construct()
       #maybe(language, prefix, postfix)
       #get_include()
@@ -641,9 +720,11 @@
       +get_alpha2()
       +get_url(options)
       #get_permalink(options)
+      #get_translation_permalink(options)
       {static} +internal_cmp(a, b)
       {static} +language(a, b)
       {static} +description(a, b)
+      {static} +current_user_can(blog_id, capability, args)
       +get_blavatar()
     }
     class "Collection\n<b>Collection of blog-objects</b>" as Blog_Collection {
@@ -664,7 +745,7 @@
       +get_objects()
       +get_object(blog_id)
       +is_plugin_active(blog_id)
-      +get_plugin_active_blogs()
+      +get_plugin_active_blogs(exclude_current)
       +get()
       +get_filtered(filter)
       +get_users(fields, number)
@@ -685,6 +766,7 @@
       {static} -apply_capability_filter(default_cap, source_post_id, source_blog_id, target_blog_id, context)
       +create_translation(request)
       +list_untranslated_posts(request)
+      {static} +untranslated_query_args(post_type, target_lang, search)
       #prepare_post_data(source_post)
       {static} +prefix_source_language(post_data, source_post, source_blog_id, target_blog_id)
       #prepare_taxonomies(source_post, source_blog_id, target_blog_id, target_lang, post_data)
@@ -743,9 +825,6 @@
     }
     class "Registry\n<b>Registry instead of singletons</b>" as Registry_Registry {
       -arr : string[]
-      -instance : ?Registry
-      -get(key)
-      -set(key, instance)
       {static} +instance()
       {static} +get_object(key)
       {static} +set_object(key, instance)
@@ -761,6 +840,8 @@
       {static} +create(caller, params, expire)
       +__get(name)
       +__call(method, args)
+      {static} +invalidate()
+      {static} +invalidate_option(option)
       #invoke(method, args)
     }
     package Query as Db.Query {
@@ -788,6 +869,7 @@
       class "AbstractQuery\n<b>AbstractQuery</b>" as Db_Query_AbstractQuery {
         #sql_cache : SqlCacher
         +__construct(sql_cache)
+        #count_posts_between(from, step)
       }
     }
   }
@@ -813,7 +895,6 @@
     }
     class "ContentTypes\n<b>Supported content types</b>" as ContentTypes_ContentTypes {
       #request : string
-      #types : string[]
       {static} +create()
       +is_post_type()
       +is_taxonomy()
@@ -845,7 +926,9 @@
   Admin_Admin ..> Component_Input_Label
   Admin_Admin ..> Component_Input_Select
   Admin_Admin ..> Component_Input_Text
+  Admin_Admin ..> Frontend_Output
   Admin_Admin ..> Link_Link
+  Admin_Admin ..> Options_Options
   Admin_Admin ..> Plugin
   Admin_Admin ..> Registry_Registry
   Admin_Bar ..> Admin_Bar
@@ -856,8 +939,10 @@
   Admin_CustomColumn ..> Blog_Collection
   Admin_CustomColumn ..> Component_Component
   Admin_CustomColumn ..> Options_Options
+  Admin_CustomColumn ..> Options_Post_Post
   Admin_CustomColumn <|-- Admin_CustomColumnTaxonomy
   Admin_CustomColumnTaxonomy ..> Options_Tax_Tax
+  Admin_CustomColumnTaxonomy ..> Options_Unlinker
   Admin_CustomFilter ..> Component_Input_Select
   Admin_CustomFilter ..> Db_Query_TranslatedPostIdQuery
   Admin_CustomFilter ..> Db_SqlCacher
@@ -876,9 +961,11 @@
   Admin_Main ..> Blog_Blog
   Admin_Main ..> Blog_Collection
   Admin_Main ..> Component_Component
+  Admin_Main ..> Data_Json
   Admin_Main ..> Data_LanguageArray
   Admin_Main ..> Options_Options
   Admin_Main ..> Options_Post_Post
+  Admin_Main ..> Options_Unlinker
   Admin_Main ..> Plugin
   Admin_Main ..> Request_Fields
   Admin_Main ..> RestApi_Request
@@ -889,6 +976,7 @@
   Admin_Main <|-- Admin_PostTag_PostTag
   Admin_Main <|-- Frontend_Output
   Admin_MetaBox ..> Admin_Icon
+  Admin_MetaBox ..> Blog_Blog
   Admin_MetaBox ..> Blog_Collection
   Admin_MetaBox ..> Component_Component
   Admin_MetaBox ..> Component_Wrapper
@@ -921,11 +1009,12 @@
   Admin_TranslationPicker_Page ..> Plugin
   Admin_TranslationPicker_Table ..> Admin_TranslationPicker_Page
   Admin_TranslationPicker_Table ..> Blog_Collection
-  Admin_TranslationPicker_Table ..> Db_Query_TranslatedPostIdQuery
-  Admin_TranslationPicker_Table ..> Db_SqlCacher
+  Admin_TranslationPicker_Table ..> RestApi_RestApi
   Blog_Blog ..> Admin_Icon
   Blog_Blog ..> Blog_Blog
   Blog_Blog ..> Blog_Collection
+  Blog_Blog ..> Frontend_Pagination
+  Blog_Blog ..> Options_Options
   Blog_Blog ..> Options_OptionsInterface
   Blog_Collection "1" ..> "*" Blog_Blog
   Blog_Collection ..> Admin_Admin
@@ -948,6 +1037,8 @@
   Component_Input_Group ..> Component_Component
   Component_Input_Select ..> Component_Input_Group
   Component_Input_Select ..> Component_Input_Option
+  Container ..> Plugin
+  Container ..> ServiceContainer
   ContentImport_ContentImporter ..> Admin_Main
   ContentImport_ContentImporter ..> Blog_Collection
   ContentImport_ContentImporter ..> ContentImport_ImportCoordinates
@@ -956,6 +1047,7 @@
   ContentImport_ContentImporter ..> ContentImport_Importers_Map
   ContentImport_ContentImporter ..> ContentImport_Relations
   ContentImport_ContentImporter ..> Options_Post_Post
+  ContentImport_ContentImporter ..> Request_Fields
   ContentImport_ContentImporter ..> RestApi_Request
   ContentImport_ImportCoordinates ..> Blog_Collection
   ContentImport_ImportLogger ..> ContentImport_ImportCoordinates
@@ -1039,8 +1131,12 @@
   Frontend_Map_HrefLang ..> Blog_Collection
   Frontend_Output ..> Frontend_Map_HrefLang
   Frontend_Output ..> Frontend_Output
+  Frontend_Output ..> Frontend_Pagination
   Frontend_Output ..> Link_Link
   Frontend_Output ..> Options_Options
+  Frontend_Pagination ..> Frontend_Pagination
+  Frontend_Pagination ..> Options_Options
+  Frontend_Pagination ..> Options_OptionsInterface
   Frontend_ShortCode ..> Frontend_Widget
   Frontend_Widget ..> Component_Component
   Link_Link ..> Link_ImageOnly
@@ -1102,6 +1198,9 @@
   Options_Tax_Term ..> Options_Options
   Options_Tax_Term ..> Options_Tax_OptionsTaxInterface
   Options_Tax_Term <|-- Options_Tax_Category
+  Options_Unlinker ..> Blog_Collection
+  Options_Unlinker ..> Options_Post_Post
+  Options_Unlinker ..> Options_Tax_Tax
   Plugin ..> Admin_Admin
   Plugin ..> Admin_Bar
   Plugin ..> Admin_CustomColumn
@@ -1120,6 +1219,7 @@
   Plugin ..> Frontend_ShortCode
   Plugin ..> Frontend_Widget
   Plugin ..> Options_Options
+  Plugin ..> Options_Unlinker
   Plugin ..> Request_Fields
   Plugin ..> RestApi_Request
   Plugin ..> RestApi_RestApi
@@ -1139,6 +1239,7 @@
   Registry_Instance <|-- Registry_GetSet
   Registry_Registry ..> Registry_Registry
   RestApi_Request ..> Request_Fields
+  RestApi_RestApi ..> Blog_Blog
   RestApi_RestApi ..> Blog_Collection
   RestApi_RestApi ..> Db_Query_TranslatedPostIdQuery
   RestApi_RestApi ..> Db_SqlCacher
