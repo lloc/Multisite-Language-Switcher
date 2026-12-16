@@ -1,6 +1,6 @@
 # Spec: Several blogs with the same locale (language variants)
 
-Status: draft, not started. Owner: @lloc. Issue: #623 (same root cause: #112).
+Status: draft, not started. Owner: @lloc. Issues: #623 (same root cause: #112, #180).
 
 ## Goal
 
