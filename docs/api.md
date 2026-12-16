@@ -149,8 +149,9 @@ another blog to its permalink:
 }
 ```
 
-Only published translations are listed, the post itself is not. The URLs pass
-through the `msls_options_get_permalink` filter, like the ones in the switcher.
+Only published translations are listed, the post itself is not. Without any
+published translation the field is an empty object (`{}`). The URLs pass through
+the `msls_options_get_permalink` filter, like the ones in the switcher.
 Limit the response with `?_fields=id,msls_translations`.
 
 ## Internal helpers
