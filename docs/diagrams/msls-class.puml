@@ -755,6 +755,7 @@
   package RestApi as RestApi {
     class "RestApi\n<b>REST API endpoint for quick-creating translations.</b>" as RestApi_RestApi {
       {static} +init()
+      {static} +get_translations(post)
       {static} +remember_source_blog(new_post_id, source_post, source_blog_id)
       {static} +get_last_source_blog_id()
       {static} -get_route_args()
@@ -1241,6 +1242,7 @@
   RestApi_Request ..> Request_Fields
   RestApi_RestApi ..> Blog_Blog
   RestApi_RestApi ..> Blog_Collection
+  RestApi_RestApi ..> ContentTypes_PostType
   RestApi_RestApi ..> Db_Query_TranslatedPostIdQuery
   RestApi_RestApi ..> Db_SqlCacher
   RestApi_RestApi ..> Options_Post_Post

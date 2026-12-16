@@ -165,6 +165,7 @@
   Blog --> Msls
   Blog --> Registry
   RestApi --> Blog
+  RestApi <-[#red,plain,thickness=4]-> ContentTypes
   RestApi --> Db
   RestApi --> Query
   RestApi --> Post
@@ -172,6 +173,5 @@
   RestApi --> Request
   Link --> Registry
   Query --> Db
-  ContentTypes --> RestApi
   ContentTypes --> Registry
 @enduml

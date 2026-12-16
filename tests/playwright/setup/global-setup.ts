@@ -56,16 +56,37 @@ function withWpEnvLock<T>(fn: () => T): T {
   }
 }
 
+const WP_ENV_ATTEMPTS = 3;
+const WP_ENV_RETRY_DELAY_MS = 2_000;
+const WP_ENV_NETWORK_ERROR =
+  /\b(ERR_SOCKET_CLOSED_BEFORE_CONNECTION|ECONNRESET|ETIMEDOUT|EAI_AGAIN)\b/;
+
+/** Runs a wp-env command, retrying when wp-env itself loses its connection. */
+function runWpEnv(command: string): string {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return withWpEnvLock(() =>
+        execSync(`npx wp-env run tests-cli ${command}`, {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        })
+      );
+    } catch (e) {
+      const stderr = String((e as { stderr?: string }).stderr ?? '');
+      if (attempt >= WP_ENV_ATTEMPTS || !WP_ENV_NETWORK_ERROR.test(stderr)) {
+        throw e;
+      }
+      console.warn(`wp-env lost its connection, retrying (${attempt}/${WP_ENV_ATTEMPTS - 1})`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, WP_ENV_RETRY_DELAY_MS);
+    }
+  }
+}
+
 export function wpEnvCli(command: string): string {
   // wp-env prints status lines on stdout (ℹ Starting…, ✔ Ran…). Strip those
   // so callers see only the command output. --quiet is parsed as a positional
   // argument by Docker exec, so we filter post-hoc instead.
-  const raw = withWpEnvLock(() =>
-    execSync(`npx wp-env run tests-cli ${command}`, {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-  );
+  const raw = runWpEnv(command);
   return raw
     .split('\n')
     .filter((line) => !/^[ℹ✔✖]/.test(line))

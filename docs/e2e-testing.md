@@ -55,6 +55,11 @@ specs assert both a link which keeps its page and one which runs out of range on
 target blog. Both sets are linked through the `msls_<post_id>` options, and both are
 deleted and rebuilt on every run.
 
+Every `wp-env run` call asks api.wordpress.org for the latest WordPress version before it
+reaches the container, even when `core` is pinned. `wpEnvCli()` therefore makes up to three
+attempts when that request loses its connection. The command has not been executed at that
+point, so a retry cannot create anything twice. All other failures are reported at once.
+
 The visual specs are only pixel-stable inside the Playwright Linux container, so they are
 reached through the `:visual` / `:update-snapshots` scripts. `playwright:local` filters
 them out with `--grep-invert=visual`.
@@ -127,14 +132,14 @@ have nothing to do with the run:
 
 * it re-seeds your local test environment: `deleteSeededPosts()` calls
   `wp post delete --force` for every post and page, in any status, on all three subsites
-  before the post sets are created again (`global-setup.ts:213-227`), so local content is gone
+  before the post sets are created again (`global-setup.ts:234-248`), so local content is gone
 * it re-primes the admin storage states and rewrites
   `tests/playwright/artifacts/seed.json`
 * it adds roughly half a minute of `npx wp-env run tests-cli` round-trips
 * with `wp-env` stopped it fails outright, since every step shells out to that container
 
 `npm run playwright:live` sets `MSLS_LIVE_ONLY=1`, which makes the setup return before any
-of that happens (`tests/playwright/setup/global-setup.ts:331`).
+of that happens (`tests/playwright/setup/global-setup.ts:352`).
 
 **Never run the suite bare.** A plain `npm run playwright` or `npx playwright test`
 executes both projects, so it hits msls.co with the live specs on top of seeding your
@@ -186,8 +191,8 @@ verify a release against the real site.
 | Variable | Default | Effect | Read at |
 | --- | --- | --- | --- |
 | `MSLS_LIVE_URL` | `https://msls.co` | `baseURL` of the `live` project | `playwright.config.ts:6` |
-| `MSLS_LIVE_ONLY` | unset | `1` skips all seeding and auth in `globalSetup` | `global-setup.ts:331` |
+| `MSLS_LIVE_ONLY` | unset | `1` skips all seeding and auth in `globalSetup` | `global-setup.ts:352` |
 | `WP_BASE_URL` | `http://localhost:8889` | `baseURL` of the `local` project, and the host `globalSetup` seeds | `playwright.config.ts:5`, `global-setup.ts:7`, `msls-fixtures.ts:12` |
-| `MSLS_SKIP_E2E_SEED` | unset | `1` skips seeding but keeps the local target (set by `run-in-docker.sh`) | `global-setup.ts:327` |
+| `MSLS_SKIP_E2E_SEED` | unset | `1` skips seeding but keeps the local target (set by `run-in-docker.sh`) | `global-setup.ts:348` |
 | `STORAGE_STATE_DIR` | `tests/playwright/artifacts/storage-states` | where admin storage states are written and read | `global-setup.ts:10`, `msls-fixtures.ts:14` |
 | `CI` | unset | enables `forbidOnly`, `retries: 2`, `workers: 1` | `playwright.config.ts:4` |
