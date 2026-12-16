@@ -4,7 +4,9 @@ namespace lloc\MslsTests\RestApi;
 
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
+use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
+use lloc\Msls\Options\Post\Post;
 use lloc\Msls\RestApi\RestApi;
 use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -382,5 +384,39 @@ final class TestRestApi extends MslsUnitTestCase {
 			),
 			$result['_msls_tax_input']
 		);
+	}
+
+	#[Test]
+	public function get_translations_returns_only_published_linked_translations(): void {
+		$blogs = array();
+		foreach ( array(
+			2 => 'de_DE',
+			3 => 'fr_FR',
+			4 => 'it_IT',
+		) as $blog_id => $language ) {
+			$blog = \Mockery::mock( Blog::class );
+			$blog->shouldReceive( 'get_language' )->andReturn( $language );
+			$blog->userblog_id = $blog_id;
+			$blogs[ $blog_id ] = $blog;
+		}
+
+		$collection = \Mockery::mock( Collection::class );
+		$collection->shouldReceive( 'get' )->andReturn( $blogs );
+		Functions\expect( 'msls_blog_collection' )->andReturn( $collection );
+
+		$options = \Mockery::mock( Post::class );
+		$options->shouldReceive( 'has_value' )->with( 'de_DE' )->andReturn( true );
+		$options->shouldReceive( 'has_value' )->with( 'fr_FR' )->andReturn( true );
+		$options->shouldReceive( 'has_value' )->with( 'it_IT' )->andReturn( false );
+		$options->shouldReceive( 'get_translation_permalink' )->with( 'de_DE' )->andReturn( 'https://example.tld/de/hallo-welt/' );
+		$options->shouldReceive( 'get_translation_permalink' )->with( 'fr_FR' )->andReturn( '' );
+		Functions\expect( 'msls_get_post' )->once()->with( 42 )->andReturn( $options );
+
+		Functions\expect( 'switch_to_blog' )->twice();
+		Functions\expect( 'restore_current_blog' )->twice();
+
+		$result = RestApi::get_translations( array( 'id' => 42 ) );
+
+		$this->assertEquals( (object) array( 'de_DE' => 'https://example.tld/de/hallo-welt/' ), $result );
 	}
 }

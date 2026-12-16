@@ -24,6 +24,8 @@
         }
       }
     }
+    package Compat {
+    }
     package Frontend {
       package Map {
       }
@@ -77,6 +79,7 @@
   Options <-[#red,plain,thickness=4]-> Query
   Options <-[#red,plain,thickness=4]-> Tax
   Options --> Registry
+  Options <-[#red,plain,thickness=4]-> Blog
   Query --> Db
   Query --> Query
   ContentImport --> Options
@@ -105,8 +108,27 @@
   Terms --> ContentImport
   Terms --> Tax
   PostFields --> ContentImport
+  Compat --> Admin
+  Compat --> Data
+  Compat --> Msls
+  Compat --> Registry
+  Compat --> Request
+  Compat --> RestApi
+  Compat --> PostTag
+  Compat --> TranslationPicker
+  Compat --> Blog
+  Compat --> Cli
+  Compat --> ContentTypes
+  Compat --> Query
+  Compat --> Db
+  Compat --> Frontend
+  Compat --> Link
+  Compat --> Options
+  Compat --> Post
+  Compat --> Query
+  Compat --> Tax
   Frontend --> Options
-  Frontend --> Admin
+  Frontend <-[#red,plain,thickness=4]-> Admin
   Frontend --> Map
   Frontend --> Link
   Frontend --> Component
@@ -128,8 +150,7 @@
   Admin --> Registry
   TranslationPicker --> Blog
   TranslationPicker --> ContentTypes
-  TranslationPicker --> Db
-  TranslationPicker --> Query
+  TranslationPicker --> RestApi
   PostTag --> Admin
   PostTag --> Blog
   PostTag --> Component
@@ -140,7 +161,7 @@
   Input --> Component
   Icon --> Component
   Icon --> Msls
-  Blog --> Options
+  Blog --> Frontend
   Blog --> Msls
   Blog --> Registry
   RestApi --> Blog

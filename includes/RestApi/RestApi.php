@@ -4,6 +4,7 @@ namespace lloc\Msls\RestApi;
 
 use lloc\Msls\Blog\Blog;
 use lloc\Msls\Blog\Collection;
+use lloc\Msls\ContentTypes\PostType;
 use lloc\Msls\Db\SqlCacher;
 use lloc\Msls\Db\Query\TranslatedPostIdQuery;
 use lloc\Msls\Options\Post\Post;
@@ -31,6 +32,8 @@ class RestApi {
 	const UNTRANSLATED_POST_STATUSES = array( 'publish', 'draft', 'pending', 'future' );
 
 	const LAST_SOURCE_USER_META = 'msls_translation_picker_last_source';
+
+	const TRANSLATIONS_FIELD = 'msls_translations';
 
 	/**
 	 * Registers the REST API route.
@@ -60,8 +63,55 @@ class RestApi {
 			)
 		);
 
+		register_rest_field(
+			PostType::get(),
+			self::TRANSLATIONS_FIELD,
+			array(
+				'get_callback' => array( self::class, 'get_translations' ),
+				'schema'       => array(
+					'description'          => __( 'Permalinks of the published translations, keyed by locale.', 'multisite-language-switcher' ),
+					'type'                 => 'object',
+					'additionalProperties' => array(
+						'type'   => 'string',
+						'format' => 'uri',
+					),
+					'context'              => array( 'view', 'edit', 'embed' ),
+					'readonly'             => true,
+				),
+			)
+		);
+
 		add_filter( 'msls_quick_create_post_data', array( self::class, 'prefix_source_language' ), 10, 4 );
 		add_action( 'msls_quick_create_after_insert', array( self::class, 'remember_source_blog' ), 10, 3 );
+	}
+
+	/**
+	 * Permalinks of the published translations of a post, keyed by locale
+	 *
+	 * @param array<string, mixed> $post Post data prepared by the REST controller.
+	 *
+	 * @return \stdClass
+	 */
+	public static function get_translations( array $post ): \stdClass {
+		$options = msls_get_post( (int) ( $post['id'] ?? 0 ) );
+		$arr     = array();
+
+		foreach ( msls_blog_collection()->get() as $blog ) {
+			$language = $blog->get_language();
+			if ( ! $options->has_value( $language ) ) {
+				continue;
+			}
+
+			switch_to_blog( $blog->userblog_id );
+			$url = $options->get_translation_permalink( $language );
+			restore_current_blog();
+
+			if ( '' !== $url ) {
+				$arr[ $language ] = $url;
+			}
+		}
+
+		return (object) $arr;
 	}
 
 	/**

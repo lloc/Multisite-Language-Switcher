@@ -1,3 +1,6 @@
+## Unreleased
+* Add: the read-only REST field `msls_translations` on every supported post type, for example `/wp-json/wp/v2/posts/<id>`. It maps the locale of each published translation to its permalink ([#232](https://github.com/lloc/Multisite-Language-Switcher/issues/232)).
+
 ## 3.2.0
 * Add: the alternate links in `<head>` include an `hreflang="x-default"` entry when a page exists in several languages. This is on by default after the update. The new setting "hreflang x-default" in the advanced options chooses the target: automatically the main site of the network (or the first language when the main site has no translation), a specific site, or none. Use the same setting on every site of the network.
 * Add: `Options::get_x_default()`, the constant `Options::X_DEFAULT_NONE` and `Output::has_x_default_filter()`.
