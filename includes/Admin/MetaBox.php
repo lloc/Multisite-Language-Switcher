@@ -246,7 +246,7 @@ final class MetaBox extends Main {
 				$title = '';
 				if ( $mydata->has_value( $language ) ) {
 					$value = $mydata->$language;
-					$title = get_the_title( $value );
+					$title = current_user_can( 'read_post', (int) $value ) ? get_the_title( $value ) : sprintf( '#%d', $value );
 				}
 
 				return sprintf(

@@ -330,6 +330,7 @@ final class TestMetaBox extends MslsUnitTestCase {
 		Functions\expect( 'get_blog_option' )->once()->andReturn( '' );
 		Functions\expect( 'get_post_status' )->once()->andReturn( 'draft' );
 		Functions\expect( 'wp_nonce_field' )->once()->andReturn( 'nonce_field' );
+		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\expect( 'get_the_title' )->times( $the_title_times )->andReturn( 'Test' );
 		Functions\expect( 'get_current_blog_id' )->times( $current_blog_id_times )->andReturn( 1 );
 		Functions\expect( 'get_admin_url' )->times( $admin_url_times )->andReturn( 'admin-url-empty' );
@@ -337,6 +338,36 @@ final class TestMetaBox extends MslsUnitTestCase {
 		Functions\expect( 'add_query_arg' )->times( $add_query_arg_times )->andReturn( 'query_args' );
 
 		$this->expectOutputString( $expected );
+
+		$this->MetaBoxFactory()->render_input();
+	}
+
+	#[Test]
+	public function render_input_hides_the_title_of_an_unreadable_post(): void {
+		global $post;
+
+		$post     = \Mockery::mock( 'WP_Post' );
+		$post->ID = 42;
+
+		$post_type = \Mockery::mock( PostType::class );
+		$post_type->shouldReceive( 'is_taxonomy' )->andReturnFalse();
+
+		Functions\when( 'msls_content_types' )->justReturn( $post_type );
+		Functions\when( 'get_post_type' )->justReturn( 'page' );
+		Functions\when( 'get_option' )->justReturn( array( 'de_DE' => 120 ) );
+		Functions\when( 'get_admin_url' )->justReturn( 'admin-url' );
+		Functions\when( 'add_query_arg' )->justReturn( 'query' );
+		Functions\when( 'get_blog_option' )->justReturn( '' );
+		Functions\when( 'get_current_blog_id' )->justReturn( 1 );
+		Functions\when( 'get_post_status' )->justReturn( 'draft' );
+		Functions\when( 'wp_nonce_field' )->justReturn( '' );
+		Functions\when( 'get_edit_post_link' )->justReturn( 'edit-post-link' );
+		Functions\when( 'switch_to_blog' )->justReturn( true );
+		Functions\when( 'restore_current_blog' )->justReturn( true );
+		Functions\expect( 'current_user_can' )->once()->with( 'read_post', 120 )->andReturnFalse();
+		Functions\expect( 'get_the_title' )->never();
+
+		$this->expectOutputRegex( '/name="msls_input_de_DE" value="120".*type="text" value="#120"/s' );
 
 		$this->MetaBoxFactory()->render_input();
 	}
