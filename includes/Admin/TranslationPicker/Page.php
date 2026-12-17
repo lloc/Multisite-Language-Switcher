@@ -6,6 +6,7 @@ use lloc\Msls\Admin\Icon;
 use lloc\Msls\Blog\Blog;
 use lloc\Msls\ContentTypes\PostType;
 use lloc\Msls\Plugin;
+use lloc\Msls\RestApi\RestApi;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -320,6 +321,47 @@ class Page {
 	}
 
 	/**
+	 * Leaves only the blogs whose posts the current user may list.
+	 *
+	 * @param array<int, Blog> $blogs
+	 * @param int              $target_blog_id
+	 *
+	 * @return array<int, Blog>
+	 */
+	public static function listable_blogs( array $blogs, int $target_blog_id ): array {
+		return array_values(
+			array_filter(
+				$blogs,
+				static function ( Blog $blog ) use ( $target_blog_id ): bool {
+					return RestApi::user_can_list_source( (int) $blog->userblog_id, $target_blog_id );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Gets the requested source blog if it is available, the only available one without a request, otherwise 0.
+	 *
+	 * @param int              $source
+	 * @param array<int, Blog> $blogs
+	 *
+	 * @return int
+	 */
+	public static function resolve_source( int $source, array $blogs ): int {
+		if ( 0 === $source && 1 === count( $blogs ) ) {
+			return (int) $blogs[0]->userblog_id;
+		}
+
+		foreach ( $blogs as $blog ) {
+			if ( (int) $blog->userblog_id === $source ) {
+				return $source;
+			}
+		}
+
+		return 0;
+	}
+
+	/**
 	 * Renders the page.
 	 *
 	 * @codeCoverageIgnore
@@ -347,13 +389,8 @@ class Page {
 
 		$collection = msls_blog_collection();
 		$target     = $collection->get_current_blog();
-		$blogs      = $collection->get_plugin_active_blogs( true );
-
-		// With only one source available, treat it as pre-selected so the
-		// user lands straight on the list instead of a picker-of-one.
-		if ( 0 === $source && 1 === count( $blogs ) ) {
-			$source = (int) $blogs[0]->userblog_id;
-		}
+		$blogs      = self::listable_blogs( $collection->get_plugin_active_blogs( true ), (int) get_current_blog_id() );
+		$source     = self::resolve_source( $source, $blogs );
 
 		self::enqueue( (int) get_current_blog_id() );
 

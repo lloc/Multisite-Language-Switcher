@@ -581,6 +581,8 @@
         {static} +page_slug(post_type)
         {static} +url(post_type)
         {static} +enqueue(target_blog_id)
+        {static} +listable_blogs(blogs, target_blog_id)
+        {static} +resolve_source(source, blogs)
         {static} +render()
         {static} -render_filter_form(post_type, source, search, blogs)
         {static} -render_source_flags(post_type, source, search, blogs)
@@ -764,6 +766,7 @@
       {static} +user_can_read_source(source_post_id, source_blog_id, target_blog_id)
       {static} +user_can_create_target(source_post_id, source_blog_id, target_blog_id)
       +check_list_permission(request)
+      {static} +user_can_list_source(source_blog_id, target_blog_id)
       {static} -apply_capability_filter(default_cap, source_post_id, source_blog_id, target_blog_id, context)
       +create_translation(request)
       +list_untranslated_posts(request)
@@ -1008,6 +1011,7 @@
   Admin_TranslationPicker_Page ..> Blog_Blog
   Admin_TranslationPicker_Page ..> ContentTypes_PostType
   Admin_TranslationPicker_Page ..> Plugin
+  Admin_TranslationPicker_Page ..> RestApi_RestApi
   Admin_TranslationPicker_Table ..> Admin_TranslationPicker_Page
   Admin_TranslationPicker_Table ..> Blog_Collection
   Admin_TranslationPicker_Table ..> RestApi_RestApi

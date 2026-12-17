@@ -264,13 +264,25 @@ class RestApi {
 		$source_blog_id = (int) $request->get_param( 'source_blog_id' );
 		$target_blog_id = (int) $request->get_param( 'target_blog_id' );
 
-		$default_read = Blog::current_user_can( $source_blog_id, 'read' );
-
-		if ( ! self::apply_capability_filter( $default_read, 0, $source_blog_id, $target_blog_id, 'read' ) ) {
+		if ( ! self::user_can_list_source( $source_blog_id, $target_blog_id ) ) {
 			return false;
 		}
 
 		return self::user_can_create_target( 0, $source_blog_id, $target_blog_id );
+	}
+
+	/**
+	 * Evaluates the right to list the posts of the source blog, with filter override.
+	 *
+	 * @param int $source_blog_id
+	 * @param int $target_blog_id
+	 *
+	 * @return bool
+	 */
+	public static function user_can_list_source( int $source_blog_id, int $target_blog_id ): bool {
+		$default = Blog::current_user_can( $source_blog_id, 'read' );
+
+		return self::apply_capability_filter( $default, 0, $source_blog_id, $target_blog_id, 'read' );
 	}
 
 	/**
