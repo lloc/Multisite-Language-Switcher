@@ -1,5 +1,7 @@
 ## Unreleased
 * Add: the read-only REST field `msls_translations` on every supported post type, for example `/wp-json/wp/v2/posts/<id>`. It maps the locale of each published translation to its permalink ([#232](https://github.com/lloc/Multisite-Language-Switcher/issues/232)).
+* Security: "Add from Translation" no longer lists the posts of a site the user cannot read when its ID is passed in msls_source, and offers only the source sites the user has access to, like the REST endpoint behind it.
+* Fix: the autocomplete field in the metabox shows the ID of a linked post instead of its title when the user may not read that post.
 
 ## 3.2.0
 * Add: the alternate links in `<head>` include an `hreflang="x-default"` entry when a page exists in several languages. This is on by default after the update. The new setting "hreflang x-default" in the advanced options chooses the target: automatically the main site of the network (or the first language when the main site has no translation), a specific site, or none. Use the same setting on every site of the network.

@@ -5,6 +5,7 @@ namespace lloc\MslsTests\Admin\TranslationPicker;
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use lloc\Msls\Admin\TranslationPicker\Page;
+use lloc\Msls\Blog\Blog;
 use lloc\MslsTests\MslsUnitTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -126,5 +127,56 @@ final class TestPage extends MslsUnitTestCase {
 		Filters\expectApplied( 'msls_translation_picker_menu' )->once()->with( true, $post_type )->andReturn( $filtered );
 
 		$this->assertSame( $filtered, Page::show_menu( $post_type ) );
+	}
+
+	/**
+	 * @param int[] $blog_ids
+	 *
+	 * @return Blog[]
+	 */
+	private function blogs( array $blog_ids ): array {
+		Functions\when( 'get_blog_option' )->justReturn( 'de_DE' );
+
+		return array_map( fn( int $id ) => new Blog( (object) array( 'userblog_id' => $id ), 'Test' ), $blog_ids );
+	}
+
+	#[Test]
+	public function listable_blogs_leaves_out_blogs_the_user_cannot_read(): void {
+		Functions\when( 'current_user_can_for_site' )->alias( fn( $blog_id, $capability ) => 3 === $blog_id && 'read' === $capability );
+
+		$blogs = $this->blogs( array( 2, 3 ) );
+
+		$this->assertSame( array( $blogs[1] ), Page::listable_blogs( $blogs, 1 ) );
+	}
+
+	#[Test]
+	public function listable_blogs_follows_the_capability_filter(): void {
+		Functions\when( 'current_user_can_for_site' )->justReturn( false );
+		Filters\expectApplied( 'msls_quick_create_capability' )->once()->with( false, 0, 2, 1, 'read' )->andReturn( true );
+
+		$blogs = $this->blogs( array( 2 ) );
+
+		$this->assertSame( $blogs, Page::listable_blogs( $blogs, 1 ) );
+	}
+
+	/**
+	 * @return iterable<string, array{int, int[], int}>
+	 */
+	public static function requestedSources(): iterable {
+		yield 'available blog' => array( 3, array( 2, 3 ), 3 );
+		yield 'unavailable blog' => array( 5, array( 2, 3 ), 0 );
+		yield 'unavailable blog with a single source' => array( 5, array( 2 ), 0 );
+		yield 'no request with a single source' => array( 0, array( 2 ), 2 );
+		yield 'no request with several sources' => array( 0, array( 2, 3 ), 0 );
+		yield 'nothing available' => array( 5, array(), 0 );
+	}
+
+	/**
+	 * @param int[] $blog_ids
+	 */
+	#[Test]
+	#[DataProvider( 'requestedSources' )]
+	public function resolve_source_accepts_only_available_blogs( int $source, array $blog_ids, int $expected ): void {
+		$this->assertSame( $expected, Page::resolve_source( $source, $this->blogs( $blog_ids ) ) );
 	}
 }
