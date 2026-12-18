@@ -1,6 +1,6 @@
 ## Unreleased
 * Add: the read-only REST field `msls_translations` on every supported post type, for example `/wp-json/wp/v2/posts/<id>`. It maps the locale of each published translation to its permalink ([#232](https://github.com/lloc/Multisite-Language-Switcher/issues/232)).
-* Fix: "Add from Translation" offers only the source blogs the user has access to, like the REST endpoint behind it.
+* Security: "Add from Translation" no longer lists the posts of a site the user cannot read when its ID is passed in msls_source, and offers only the source sites the user has access to, like the REST endpoint behind it.
 * Fix: the autocomplete field in the metabox shows the ID of a linked post instead of its title when the user may not read that post.
 
 ## 3.2.0
