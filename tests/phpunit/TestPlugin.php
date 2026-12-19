@@ -3,6 +3,7 @@
 namespace lloc\MslsTests;
 
 use Brain\Monkey\Functions;
+use lloc\Msls\ContentImport\AttachmentPathFinder;
 use lloc\Msls\Frontend\Output;
 use lloc\Msls\Blog\Collection;
 use lloc\Msls\Options\Options;
@@ -155,5 +156,25 @@ final class TestPlugin extends MslsUnitTestCase {
 		Plugin::activate();
 
 		$this->expectOutputString( '' );
+	}
+
+	#[Test]
+	public function init_hooks_the_linked_attachment_protection(): void {
+		$options                          = \Mockery::mock( Options::class );
+		$options->activate_content_import = false;
+
+		Functions\when( 'msls_options' )->justReturn( $options );
+		Functions\when( 'register_activation_hook' )->justReturn( true );
+		Functions\when( 'is_multisite' )->justReturn( true );
+		Functions\when( 'is_admin' )->justReturn( false );
+
+		Plugin::init();
+
+		$finder = AttachmentPathFinder::instance();
+
+		$this->assertSame( 1, has_action( 'delete_attachment', array( $finder, 'protect_linked_files' ) ) );
+		$this->assertSame( 10, has_action( 'deleted_post', array( $finder, 'mark_row_deleted' ) ) );
+		$this->assertSame( 10, has_action( 'clean_post_cache', array( $finder, 'release_linked_files' ) ) );
+		$this->assertSame( PHP_INT_MAX, has_filter( 'wp_delete_file', array( $finder, 'skip_file_deletion' ) ) );
 	}
 }

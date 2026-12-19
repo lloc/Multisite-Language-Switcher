@@ -82,9 +82,11 @@ class Plugin {
 
 			\lloc\Msls\ContentImport\Service::instance()->register();
 
-			// Files are deleted after delete_attachment and before clean_post_cache, also with the import off.
+			// Linked attachments must not delete the source blog's files, also with the import off.
 			add_action( 'delete_attachment', array( AttachmentPathFinder::instance(), 'protect_linked_files' ), 1 );
+			add_action( 'deleted_post', array( AttachmentPathFinder::instance(), 'mark_row_deleted' ) );
 			add_action( 'clean_post_cache', array( AttachmentPathFinder::instance(), 'release_linked_files' ) );
+			add_filter( 'wp_delete_file', array( AttachmentPathFinder::instance(), 'skip_file_deletion' ), PHP_INT_MAX );
 
 			if ( is_admin() ) {
 				add_action( 'admin_menu', array( Admin::class, 'init' ) );

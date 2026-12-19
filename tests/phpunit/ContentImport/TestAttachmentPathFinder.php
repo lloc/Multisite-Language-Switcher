@@ -82,31 +82,103 @@ final class TestAttachmentPathFinder extends MslsUnitTestCase {
 		$this->assertEquals( $source_post->guid, $test->filter_attachment_url( $image_src, $attachment_id ) );
 	}
 
-	public function test_protect_linked_files_skips_file_deletion_until_released(): void {
-		Functions\expect( 'get_post_meta' )->once()->with( 11, '_msls_linked', true )->andReturn(
+	private string $uploads = '';
+
+	protected function setUp(): void {
+		parent::setUp();
+
+		$this->uploads = sys_get_temp_dir() . '/msls-uploads-' . uniqid();
+		mkdir( $this->uploads . '/source/2026/10', 0777, true );
+		mkdir( $this->uploads . '/dest/2026/10', 0777, true );
+		touch( $this->uploads . '/source/2026/10/image.jpg' );
+		touch( $this->uploads . '/source/2026/10/image-300x169.jpg' );
+		touch( $this->uploads . '/dest/2026/10/other.jpg' );
+
+		Functions\when( 'wp_normalize_path' )->alias(
+			function ( $path ) {
+				return str_replace( '\\', '/', $path );
+			}
+		);
+	}
+
+	protected function tearDown(): void {
+		foreach ( array( 'source/2026/10/image.jpg', 'source/2026/10/image-300x169.jpg', 'dest/2026/10/other.jpg' ) as $file ) {
+			@unlink( $this->uploads . '/' . $file ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+		foreach ( array( 'source/2026/10', 'source/2026', 'source', 'dest/2026/10', 'dest/2026', 'dest', '' ) as $dir ) {
+			@rmdir( $this->uploads . '/' . $dir ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		}
+
+		parent::tearDown();
+	}
+
+	private function linked_attachment( int $attachment_id ): void {
+		Functions\expect( 'get_post_meta' )->once()->with( $attachment_id, '_msls_linked', true )->andReturn(
 			array(
 				'blog' => 1,
 				'post' => 9,
 			)
 		);
+		Functions\expect( 'get_attached_file' )->once()->with( $attachment_id )->andReturn( $this->uploads . '/source/2026/10/image.jpg' );
+	}
+
+	public function test_protect_linked_files_skips_source_files_until_row_deleted_and_cache_cleaned(): void {
+		$this->linked_attachment( 11 );
+
+		$source = $this->uploads . '/source/2026/10/image-300x169.jpg';
 
 		$test = new AttachmentPathFinder();
 		$test->protect_linked_files( 11 );
 
-		$this->assertNotFalse( has_filter( 'wp_delete_file', array( $test, 'skip_file_deletion' ) ) );
-		$this->assertSame( '', $test->skip_file_deletion( '/var/www/html/wp-content/uploads/2026/10/image-300x169.jpg' ) );
+		$this->assertSame( '', $test->skip_file_deletion( $source ) );
+
+		// Core flushes the comment counts with clean_post_cache() before the row and the files are deleted.
+		$test->release_linked_files( 11 );
+		$this->assertSame( '', $test->skip_file_deletion( $source ) );
+
+		$test->mark_row_deleted( 11 );
+		$this->assertSame( '', $test->skip_file_deletion( $source ) );
 
 		$test->release_linked_files( 11 );
+		$this->assertSame( $source, $test->skip_file_deletion( $source ) );
+	}
 
-		$this->assertFalse( has_filter( 'wp_delete_file', array( $test, 'skip_file_deletion' ) ) );
+	public function test_protect_linked_files_keeps_other_deletions(): void {
+		$this->linked_attachment( 13 );
+
+		$other = $this->uploads . '/dest/2026/10/other.jpg';
+
+		$test = new AttachmentPathFinder();
+		$test->protect_linked_files( 13 );
+
+		$this->assertSame( $other, $test->skip_file_deletion( $other ) );
+		$this->assertSame( $this->uploads . '/missing/file.jpg', $test->skip_file_deletion( $this->uploads . '/missing/file.jpg' ) );
+	}
+
+	public function test_mark_row_deleted_ignores_unprotected_attachment(): void {
+		$this->linked_attachment( 14 );
+
+		$source = $this->uploads . '/source/2026/10/image.jpg';
+
+		$test = new AttachmentPathFinder();
+		$test->protect_linked_files( 14 );
+
+		$test->mark_row_deleted( 99 );
+		$test->release_linked_files( 99 );
+		$test->release_linked_files( 14 );
+
+		$this->assertSame( '', $test->skip_file_deletion( $source ) );
 	}
 
 	public function test_protect_linked_files_ignores_unlinked_attachment(): void {
 		Functions\expect( 'get_post_meta' )->once()->with( 12, '_msls_linked', true )->andReturn( '' );
+		Functions\expect( 'get_attached_file' )->never();
+
+		$source = $this->uploads . '/source/2026/10/image.jpg';
 
 		$test = new AttachmentPathFinder();
 		$test->protect_linked_files( 12 );
 
-		$this->assertFalse( has_filter( 'wp_delete_file', array( $test, 'skip_file_deletion' ) ) );
+		$this->assertSame( $source, $test->skip_file_deletion( $source ) );
 	}
 }
