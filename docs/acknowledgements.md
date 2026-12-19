@@ -10,6 +10,7 @@ banner.
 Thanks to everyone who reported a vulnerability responsibly.
 
 *  [kta1kri](https://github.com/kta1kri) - cross-blog authorization in the metabox suggestions and the saving of translation links (3.1.0)
+*  [patriciabt](https://github.com/patriciabt) - deleting a linked featured image deleted image files of the source site (3.2.1)
 
 ## Translators
 

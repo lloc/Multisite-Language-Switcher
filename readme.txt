@@ -93,6 +93,10 @@ Please visit the [MSLS website](https://msls.co/) or use the [WordPress support 
 
 == Changelog ==
 
+= 3.2.1 =
+
+* Security: deleting a featured image imported with "Linking" no longer deletes files of the source site.
+
 = 3.2.0 =
 
 * New: the alternate links in `<head>` include an `hreflang="x-default"` entry, switched on by default. The setting "hreflang x-default" in the advanced options picks its target: the main site of the network, a specific site, or none to switch it off. Use the same setting on every site.

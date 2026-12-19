@@ -9,6 +9,40 @@ class AttachmentPathFinder extends Instance {
 	const LINKED = '_msls_linked';
 
 	/**
+	 * @var array<int, true>
+	 */
+	protected array $deleting = array();
+
+	/**
+	 * Linked attachments point to the source blog's files, so deleting one must not delete any file.
+	 *
+	 * @param int $attachment_id
+	 */
+	public function protect_linked_files( $attachment_id ): void {
+		if ( $this->has_import_data( (int) $attachment_id ) ) {
+			$this->deleting[ (int) $attachment_id ] = true;
+			add_filter( 'wp_delete_file', array( $this, 'skip_file_deletion' ), PHP_INT_MAX );
+		}
+	}
+
+	/**
+	 * @param string $file
+	 */
+	public function skip_file_deletion( $file ): string {
+		return '';
+	}
+
+	/**
+	 * @param int $post_id
+	 */
+	public function release_linked_files( $post_id ): void {
+		unset( $this->deleting[ (int) $post_id ] );
+		if ( empty( $this->deleting ) ) {
+			remove_filter( 'wp_delete_file', array( $this, 'skip_file_deletion' ), PHP_INT_MAX );
+		}
+	}
+
+	/**
 	 * @param array<string, array<string, mixed>> $sources
 	 * @param mixed                               $size_array
 	 * @param string                              $image_src

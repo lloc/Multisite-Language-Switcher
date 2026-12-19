@@ -81,4 +81,32 @@ final class TestAttachmentPathFinder extends MslsUnitTestCase {
 
 		$this->assertEquals( $source_post->guid, $test->filter_attachment_url( $image_src, $attachment_id ) );
 	}
+
+	public function test_protect_linked_files_skips_file_deletion_until_released(): void {
+		Functions\expect( 'get_post_meta' )->once()->with( 11, '_msls_linked', true )->andReturn(
+			array(
+				'blog' => 1,
+				'post' => 9,
+			)
+		);
+
+		$test = new AttachmentPathFinder();
+		$test->protect_linked_files( 11 );
+
+		$this->assertNotFalse( has_filter( 'wp_delete_file', array( $test, 'skip_file_deletion' ) ) );
+		$this->assertSame( '', $test->skip_file_deletion( '/var/www/html/wp-content/uploads/2026/10/image-300x169.jpg' ) );
+
+		$test->release_linked_files( 11 );
+
+		$this->assertFalse( has_filter( 'wp_delete_file', array( $test, 'skip_file_deletion' ) ) );
+	}
+
+	public function test_protect_linked_files_ignores_unlinked_attachment(): void {
+		Functions\expect( 'get_post_meta' )->once()->with( 12, '_msls_linked', true )->andReturn( '' );
+
+		$test = new AttachmentPathFinder();
+		$test->protect_linked_files( 12 );
+
+		$this->assertFalse( has_filter( 'wp_delete_file', array( $test, 'skip_file_deletion' ) ) );
+	}
 }
