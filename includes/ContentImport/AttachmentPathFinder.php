@@ -9,6 +9,93 @@ class AttachmentPathFinder extends Instance {
 	const LINKED = '_msls_linked';
 
 	/**
+	 * Real paths of the source directories whose files must survive, keyed by the attachment being deleted.
+	 *
+	 * @var array<int, string>
+	 */
+	protected array $protected_dirs = array();
+
+	/**
+	 * Attachments whose row is gone, so the next clean_post_cache is the one after the file deletion.
+	 *
+	 * @var array<int, true>
+	 */
+	protected array $row_deleted = array();
+
+	/**
+	 * Linked attachments point to the source blog's files, so deleting one must not delete any of them.
+	 *
+	 * Hooked to delete_attachment, while the attachment's meta still exists.
+	 *
+	 * @param int $attachment_id
+	 */
+	public function protect_linked_files( $attachment_id ): void {
+		$attachment_id = (int) $attachment_id;
+		if ( ! $this->has_import_data( $attachment_id ) ) {
+			return;
+		}
+
+		$file = get_attached_file( $attachment_id );
+		if ( ! is_string( $file ) || '' === $file ) {
+			return;
+		}
+
+		$dir = realpath( dirname( $file ) );
+		if ( false === $dir ) {
+			return;
+		}
+
+		$this->protected_dirs[ $attachment_id ] = wp_normalize_path( $dir );
+	}
+
+	/**
+	 * Hooked to deleted_post, which fires after the row is gone and right before the files are deleted.
+	 *
+	 * @param int $post_id
+	 */
+	public function mark_row_deleted( $post_id ): void {
+		$post_id = (int) $post_id;
+		if ( isset( $this->protected_dirs[ $post_id ] ) ) {
+			$this->row_deleted[ $post_id ] = true;
+		}
+	}
+
+	/**
+	 * Hooked to wp_delete_file: skips only files in a protected source directory.
+	 *
+	 * @param mixed $file
+	 *
+	 * @return mixed
+	 */
+	public function skip_file_deletion( $file ) {
+		if ( empty( $this->protected_dirs ) || ! is_string( $file ) || '' === $file ) {
+			return $file;
+		}
+
+		$dir = realpath( dirname( $file ) );
+		if ( false !== $dir && in_array( wp_normalize_path( $dir ), $this->protected_dirs, true ) ) {
+			return '';
+		}
+
+		return $file;
+	}
+
+	/**
+	 * Hooked to clean_post_cache. Core also calls it during the deletion, for example when it
+	 * flushes the comment counts, so the protection ends only once the row has been deleted.
+	 *
+	 * @param int $post_id
+	 */
+	public function release_linked_files( $post_id ): void {
+		$post_id = (int) $post_id;
+		if ( empty( $this->row_deleted[ $post_id ] ) ) {
+			return;
+		}
+
+		unset( $this->protected_dirs[ $post_id ], $this->row_deleted[ $post_id ] );
+	}
+
+	/**
 	 * @param array<string, array<string, mixed>> $sources
 	 * @param mixed                               $size_array
 	 * @param string                              $image_src

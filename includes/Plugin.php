@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use lloc\Msls\Admin\Admin;
+use lloc\Msls\ContentImport\AttachmentPathFinder;
 use lloc\Msls\Admin\Bar as AdminBar;
 use lloc\Msls\Admin\CustomColumn;
 use lloc\Msls\Admin\CustomColumnTaxonomy;
@@ -80,6 +81,12 @@ class Plugin {
 			add_action( 'clean_post_cache', array( SqlCacher::class, 'invalidate' ), 10, 0 );
 
 			\lloc\Msls\ContentImport\Service::instance()->register();
+
+			// Linked attachments must not delete the source blog's files, also with the import off.
+			add_action( 'delete_attachment', array( AttachmentPathFinder::instance(), 'protect_linked_files' ), 1 );
+			add_action( 'deleted_post', array( AttachmentPathFinder::instance(), 'mark_row_deleted' ) );
+			add_action( 'clean_post_cache', array( AttachmentPathFinder::instance(), 'release_linked_files' ) );
+			add_filter( 'wp_delete_file', array( AttachmentPathFinder::instance(), 'skip_file_deletion' ), PHP_INT_MAX );
 
 			if ( is_admin() ) {
 				add_action( 'admin_menu', array( Admin::class, 'init' ) );
