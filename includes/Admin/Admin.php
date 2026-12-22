@@ -306,6 +306,7 @@ final class Admin extends Main {
 			'before_item'           => esc_html__( 'Text/HTML before each item', 'multisite-language-switcher' ),
 			'after_item'            => esc_html__( 'Text/HTML after each item', 'multisite-language-switcher' ),
 			'content_filter'        => esc_html__( 'Available translations hint', 'multisite-language-switcher' ),
+			'content_position'      => esc_html__( 'Hint position', 'multisite-language-switcher' ),
 			'content_priority'      => esc_html__( 'Hint priority', 'multisite-language-switcher' ),
 		);
 
@@ -473,19 +474,38 @@ final class Admin extends Main {
 	}
 
 	/**
-	 * If the output in the_content is active you can set the priority too
+	 * Shows the select-form-field 'content_position'
 	 *
-	 * Default is 10. But may be there are other plugins active and you run into
-	 * trouble. So you can decide a higher (from 1) or a lower (to 100) priority
-	 * for the output
+	 * The translation hint goes above or below the content.
 	 */
-	public function content_priority(): void {
-		$temp     = array_merge( range( 1, 10 ), array( 20, 50, 100 ) );
-		$arr      = array_combine( $temp, $temp );
-		$selected = empty( $this->options->content_priority ) ? 10 : $this->options->content_priority;
+	public function content_position(): void {
+		$arr = array(
+			Options::CONTENT_POSITION_AFTER  => __( 'Below the content', 'multisite-language-switcher' ),
+			Options::CONTENT_POSITION_BEFORE => __( 'Above the content', 'multisite-language-switcher' ),
+		);
 
         // phpcs:ignore WordPress.Security.EscapeOutput
-		echo ( new Select( 'content_priority', $arr, strval( $selected ) ) )->render();
+		echo ( new Select( 'content_position', $arr, $this->options->get_content_position() ) )->render();
+	}
+
+	/**
+	 * Shows the select-form-field 'content_priority'
+	 *
+	 * The priority of the translation hint on the_content decides the order
+	 * among the plugins that add something to the content. With a
+	 * lower number the hint is added earlier and ends up closer to the content.
+	 */
+	public function content_priority(): void {
+		$temp = array_merge( range( 1, 10 ), array( 20, 50, 100 ) );
+		$arr  = array_combine( $temp, $temp );
+
+        // phpcs:ignore WordPress.Security.EscapeOutput
+		echo ( new Select( 'content_priority', $arr, strval( $this->options->get_content_priority() ) ) )->render();
+
+		printf(
+			'<p class="description">%s</p>',
+			esc_html__( 'Order among plugins that add something to the content: the lower the number, the closer the hint is to the content.', 'multisite-language-switcher' )
+		);
 	}
 
 	/**
