@@ -27,6 +27,8 @@ final class TestAdmin extends MslsUnitTestCase {
 		$options->shouldReceive( 'get_available_languages' )->andReturns( array( 'de_DE', 'it_IT' ) );
 		$options->shouldReceive( 'get_icon_type' )->andReturns( 'flag' );
 		$options->shouldReceive( 'get_x_default' )->andReturns( '' );
+		$options->shouldReceive( 'get_content_position' )->andReturns( 'before' );
+		$options->shouldReceive( 'get_content_priority' )->andReturns( 20 );
 
 		$blog = \Mockery::mock( Blog::class );
 		$blog->shouldReceive( 'get_title' )->andReturns( 'abc (DEF)' );
@@ -274,8 +276,16 @@ final class TestAdmin extends MslsUnitTestCase {
 	public function content_priority_prints_a_select(): void {
 		$obj = $this->AdminFactory();
 
-		$this->expectOutputRegex( '/^<select id="content_priority" name="msls\[content_priority\]">.*$/' );
+		$this->expectOutputRegex( '/^<select id="content_priority" name="msls\[content_priority\]">.*<\/select><p class="description">.+<\/p>$/' );
 		$obj->content_priority();
+	}
+
+	#[Test]
+	public function content_position_prints_both_positions(): void {
+		$obj = $this->AdminFactory();
+
+		$this->expectOutputString( '<select id="content_position" name="msls[content_position]"><option value="after" >Below the content</option><option value="before" >Above the content</option></select>' );
+		$obj->content_position();
 	}
 
 	#[Test]
@@ -374,12 +384,12 @@ final class TestAdmin extends MslsUnitTestCase {
 	}
 
 	#[Test]
-	public function main_section_adds_twelve_fields(): void {
+	public function main_section_adds_thirteen_fields(): void {
 		$obj = $this->AdminFactory();
 
-		Functions\expect( 'add_settings_field' )->times( 12 )->andReturnFirstArg();
+		Functions\expect( 'add_settings_field' )->times( 13 )->andReturnFirstArg();
 
-		$this->assertEquals( 12, $obj->main_section() );
+		$this->assertEquals( 13, $obj->main_section() );
 	}
 
 	#[Test]

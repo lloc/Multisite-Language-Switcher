@@ -1,6 +1,11 @@
 ## Unreleased
 * Add: the read-only REST field `msls_translations` on every supported post type, for example `/wp-json/wp/v2/posts/<id>`. It maps the locale of each published translation to its permalink ([#232](https://github.com/lloc/Multisite-Language-Switcher/issues/232)).
 * Security: "Add from Translation" no longer lists the posts of a site the user cannot read when its ID is passed in msls_source, and offers only the source sites the user has access to, like the REST endpoint behind it.
+* Add: the setting "Hint position" puts the "This post is also available in …" hint above or below the content. Below stays the default.
+* Add: `Options::get_content_position()` and `Options::get_content_priority()`.
+* Fix: the setting "Hint priority" had no effect, the hint was always added with priority 10. A value saved in the past applies after the update, so check the setting if the hint moves.
+* Fix: generated excerpts on single posts and pages no longer contain the translation hint.
+* Fix: other posts shown with their full content on a single post or page, for example in a Query Loop, no longer get the translation hint of that page.
 * Fix: the autocomplete field in the metabox shows the ID of a linked post instead of its title when the user may not read that post.
 
 ## 3.2.0

@@ -22,22 +22,46 @@ class ContentFilter {
 	}
 
 	public static function init(): void {
-		$obj = new self( msls_options() );
+		$options = msls_options();
+		$obj     = new self( $options );
 
-		add_filter( 'the_content', array( $obj, 'content_filter' ) );
+		add_filter( 'the_content', array( $obj, 'content_filter' ), $options->get_content_priority() );
 	}
 
 	/**
+	 * Adds the translation hint above or below the content
+	 *
 	 * @param string $content
 	 *
 	 * @return string
 	 */
 	public function content_filter( string $content ) {
-		if ( ! is_front_page() && is_singular() && $this->options->is_content_filter() ) {
-			$content .= $this->filter_string();
+		if ( is_front_page() || ! is_singular() || ! $this->options->is_content_filter() || ! $this->is_main_content() ) {
+			return $content;
 		}
 
-		return $content;
+		$hint = $this->filter_string();
+
+		return Options::CONTENT_POSITION_BEFORE === $this->options->get_content_position() ? $hint . $content : $content . $hint;
+	}
+
+	/**
+	 * Checks if `the_content` runs for the content of the requested post
+	 *
+	 * Generated excerpts run through `the_content` as well, and so do other
+	 * posts on the page, for example in a Query Loop. The hint links to the
+	 * translations of the requested post, so it does not belong there.
+	 *
+	 * @return bool
+	 */
+	protected function is_main_content(): bool {
+		if ( doing_filter( 'get_the_excerpt' ) ) {
+			return false;
+		}
+
+		$post_id = (int) get_the_ID();
+
+		return 0 === $post_id || get_queried_object_id() === $post_id;
 	}
 
 	/**
