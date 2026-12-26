@@ -215,7 +215,7 @@ final class TestOptions extends MslsUnitTestCase {
 	}
 
 	/**
-	 * @return iterable<string, array{string, array<int, string>, string|bool}>
+	 * @return iterable<string, array{string, array<int, string>, string|bool|int}>
 	 */
 	public static function getterProvider(): iterable {
 		yield 'permalink falls back to the home url' => array( 'get_permalink', array( 'de_DE' ), 'https://lloc.de' );
@@ -224,13 +224,15 @@ final class TestOptions extends MslsUnitTestCase {
 		yield 'current link is the home url' => array( 'get_current_link', array(), 'https://lloc.de' );
 		yield 'not excluded' => array( 'is_excluded', array(), false );
 		yield 'no content filter' => array( 'is_content_filter', array(), false );
+		yield 'hint below the content' => array( 'get_content_position', array(), 'after' );
+		yield 'hint priority' => array( 'get_content_priority', array(), 10 );
 		yield 'ordered by language' => array( 'get_order', array(), 'language' );
 		yield 'url of the plugin' => array( 'get_url', array( '/dev/test' ), 'https://msls.co/wp-content/plugins' );
 	}
 
 	/**
 	 * @param array<int, string> $args
-	 * @param string|bool        $expected
+	 * @param string|bool|int    $expected
 	 */
 	#[Test]
 	#[DataProvider( 'getterProvider' )]
@@ -238,6 +240,49 @@ final class TestOptions extends MslsUnitTestCase {
 		Functions\when( 'plugins_url' )->justReturn( 'https://msls.co/wp-content/plugins' );
 
 		$this->assertSame( $expected, $this->MslsOptionsFactory()->$method( ...$args ) );
+	}
+
+	/**
+	 * @return iterable<string, array{mixed, string}>
+	 */
+	public static function contentPositions(): iterable {
+		yield 'before' => array( 'before', 'before' );
+		yield 'after' => array( 'after', 'after' );
+		yield 'unknown value' => array( 'top', 'after' );
+	}
+
+	/**
+	 * @param mixed $setting
+	 */
+	#[Test]
+	#[DataProvider( 'contentPositions' )]
+	public function get_content_position_accepts_only_known_values( $setting, string $expected ): void {
+		$test                   = $this->MslsOptionsFactory();
+		$test->content_position = $setting;
+
+		$this->assertSame( $expected, $test->get_content_position() );
+	}
+
+	/**
+	 * @return iterable<string, array{mixed, int}>
+	 */
+	public static function contentPriorities(): iterable {
+		yield 'string of the form' => array( '20', 20 );
+		yield 'integer' => array( 1, 1 );
+		yield 'not a number' => array( 'abc', 10 );
+		yield 'negative' => array( '-5', 10 );
+	}
+
+	/**
+	 * @param mixed $setting
+	 */
+	#[Test]
+	#[DataProvider( 'contentPriorities' )]
+	public function get_content_priority_gives_a_positive_integer( $setting, int $expected ): void {
+		$test                   = $this->MslsOptionsFactory();
+		$test->content_priority = $setting;
+
+		$this->assertSame( $expected, $test->get_content_priority() );
 	}
 
 	#[Test]

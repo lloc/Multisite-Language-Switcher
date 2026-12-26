@@ -34,6 +34,7 @@ use lloc\Msls\Registry\GetSet;
  * @property string $before_item
  * @property string $before_output
  * @property string $content_filter
+ * @property ?string $content_position
  * @property string $description
  * @property string $exclude_current_blog
  * @property string $sort_by_description
@@ -44,6 +45,21 @@ class Options extends GetSet implements OptionsInterface {
 
 	public const PREFIX    = 'msls';
 	public const SEPARATOR = '';
+
+	/**
+	 * Value of the `content_position` setting that puts the translation hint above the content
+	 */
+	public const CONTENT_POSITION_BEFORE = 'before';
+
+	/**
+	 * Value of the `content_position` setting that puts the translation hint below the content
+	 */
+	public const CONTENT_POSITION_AFTER = 'after';
+
+	/**
+	 * Priority of the translation hint on `the_content` when none is set
+	 */
+	public const CONTENT_PRIORITY_DEFAULT = 10;
 
 	/**
 	 * Value of the `x_default` setting that switches the hreflang x-default entry off
@@ -425,6 +441,26 @@ class Options extends GetSet implements OptionsInterface {
 	 */
 	public function is_content_filter(): bool {
 		return isset( $this->content_filter );
+	}
+
+	/**
+	 * Gets the position of the translation hint, below the content by default
+	 *
+	 * @return string
+	 */
+	public function get_content_position(): string {
+		return self::CONTENT_POSITION_BEFORE === $this->content_position ? self::CONTENT_POSITION_BEFORE : self::CONTENT_POSITION_AFTER;
+	}
+
+	/**
+	 * Gets the priority of the translation hint on `the_content`
+	 *
+	 * @return int
+	 */
+	public function get_content_priority(): int {
+		$priority = (int) $this->content_priority;
+
+		return $priority > 0 ? $priority : self::CONTENT_PRIORITY_DEFAULT;
 	}
 
 	/**

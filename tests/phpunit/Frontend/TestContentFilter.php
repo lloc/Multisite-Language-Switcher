@@ -18,15 +18,17 @@ final class TestContentFilter extends MslsUnitTestCase {
 		parent::setUp();
 
 		Functions\when( 'get_query_var' )->justReturn( 0 );
+		Functions\when( 'get_the_ID' )->justReturn( 42 );
 	}
 
 	#[Test]
-	public function init_adds_the_content_filter(): void {
+	public function init_adds_the_content_filter_with_the_priority_of_the_setting(): void {
 		$options = \Mockery::mock( Options::class );
+		$options->shouldReceive( 'get_content_priority' )->once()->andReturn( 20 );
 
 		Functions\expect( 'msls_options' )->once()->andReturn( $options );
 
-		Filters\expectAdded( 'the_content' )->once();
+		Filters\expectAdded( 'the_content' )->once()->with( \Mockery::type( 'array' ), 20 );
 
 		$this->expectNotToPerformAssertions();
 		ContentFilter::init();
@@ -66,6 +68,7 @@ final class TestContentFilter extends MslsUnitTestCase {
 
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_content_filter' )->andReturn( true );
+		$options->shouldReceive( 'get_content_position' )->andReturn( 'after' );
 
 		$post              = \Mockery::mock( 'WP_Post' );
 		$post->post_status = 'publish';
@@ -76,6 +79,7 @@ final class TestContentFilter extends MslsUnitTestCase {
 
 		Functions\expect( 'is_front_page' )->once()->andReturn( false );
 		Functions\expect( 'is_singular' )->once()->andReturn( true );
+		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
 		Functions\expect( 'msls_options' )->once()->andReturn( $options );
 		Functions\expect( 'msls_blog_collection' )->once()->andReturn( $collection );
 
@@ -109,6 +113,7 @@ final class TestContentFilter extends MslsUnitTestCase {
 
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_content_filter' )->andReturn( true );
+		$options->shouldReceive( 'get_content_position' )->andReturn( 'after' );
 		$options->shouldReceive( 'get_flag_url' )->times( $times )->andReturn( 'https://msls.co/wp-content/plugins/msls/flags/de.png' );
 
 		$post              = \Mockery::mock( 'WP_Post' );
@@ -133,7 +138,7 @@ final class TestContentFilter extends MslsUnitTestCase {
 		Functions\expect( 'is_date' )->once()->andReturn( false );
 		Functions\expect( 'is_author' )->once()->andReturn( false );
 		Functions\expect( 'is_post_type_archive' )->once()->andReturn( false );
-		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
+		Functions\expect( 'get_queried_object_id' )->twice()->andReturn( 42 );
 		Functions\expect( 'get_option' )->once()->andReturn(
 			array(
 				'de_DE' => 42,
@@ -154,13 +159,15 @@ final class TestContentFilter extends MslsUnitTestCase {
 	}
 
 	public static function oneLinkTexts(): iterable {
-		yield 'built-in text' => array( false );
-		yield 'filtered text' => array( true );
+		yield 'built-in text below' => array( false, 'after' );
+		yield 'filtered text below' => array( true, 'after' );
+		yield 'built-in text above' => array( false, 'before' );
+		yield 'filtered text above' => array( true, 'before' );
 	}
 
 	#[Test]
 	#[DataProvider( 'oneLinkTexts' )]
-	public function content_filter_appends_the_hint_for_one_translation( bool $filtered ): void {
+	public function content_filter_adds_the_hint_for_one_translation( bool $filtered, string $position ): void {
 		$blog = \Mockery::mock( Blog::class );
 		$blog->shouldReceive( 'get_language' )->once()->andReturn( 'de_DE' );
 		$blog->shouldReceive( 'get_description' )->once()->andReturn( 'Deutsch' );
@@ -171,6 +178,7 @@ final class TestContentFilter extends MslsUnitTestCase {
 
 		$options = \Mockery::mock( Options::class );
 		$options->shouldReceive( 'is_content_filter' )->andReturn( true );
+		$options->shouldReceive( 'get_content_position' )->andReturn( $position );
 		$options->shouldReceive( 'get_flag_url' )->once()->andReturn( 'https://msls.co/wp-content/plugins/msls/flags/de.png' );
 
 		$post              = \Mockery::mock( 'WP_Post' );
@@ -192,7 +200,7 @@ final class TestContentFilter extends MslsUnitTestCase {
 		Functions\expect( 'is_date' )->once()->andReturn( false );
 		Functions\expect( 'is_author' )->once()->andReturn( false );
 		Functions\expect( 'is_post_type_archive' )->once()->andReturn( false );
-		Functions\expect( 'get_queried_object_id' )->once()->andReturn( 42 );
+		Functions\expect( 'get_queried_object_id' )->twice()->andReturn( 42 );
 		Functions\expect( 'get_option' )->once()->andReturn( array( 'de_DE' => 42 ) );
 		Functions\expect( 'is_singular' )->once()->andReturn( true );
 		Functions\expect( 'msls_options' )->once()->andReturn( $options );
@@ -210,6 +218,53 @@ final class TestContentFilter extends MslsUnitTestCase {
 			Filters\expectApplied( 'msls_filter_string' )->once()->andReturn( $text );
 		}
 
-		$this->assertSame( '<p>Test>/p><p id="msls">' . $text . '</p>', $test->content_filter( '<p>Test>/p>' ) );
+		$hint     = '<p id="msls">' . $text . '</p>';
+		$expected = 'before' === $position ? $hint . '<p>Test</p>' : '<p>Test</p>' . $hint;
+
+		$this->assertSame( $expected, $test->content_filter( '<p>Test</p>' ) );
+	}
+
+	#[Test]
+	public function content_filter_keeps_generated_excerpts_without_the_hint(): void {
+		Functions\when( 'is_front_page' )->justReturn( false );
+		Functions\when( 'is_singular' )->justReturn( true );
+		Functions\when( 'doing_filter' )->alias( fn( $hook ) => 'get_the_excerpt' === $hook );
+
+		$options = \Mockery::mock( Options::class );
+		$options->shouldReceive( 'is_content_filter' )->andReturn( true );
+
+		$this->assertSame( 'Test', ( new ContentFilter( $options ) )->content_filter( 'Test' ) );
+	}
+
+	/**
+	 * Columns: the ID of the current post, whether it gets the hint.
+	 *
+	 * @return iterable<string, array{int|false, bool}>
+	 */
+	public static function currentPosts(): iterable {
+		yield 'requested post' => array( 42, true );
+		yield 'other post in a loop' => array( 7, false );
+		yield 'no current post' => array( false, true );
+	}
+
+	/**
+	 * @param int|false $post_id
+	 */
+	#[Test]
+	#[DataProvider( 'currentPosts' )]
+	public function content_filter_adds_the_hint_only_to_the_requested_post( $post_id, bool $expected ): void {
+		Functions\when( 'is_front_page' )->justReturn( false );
+		Functions\when( 'is_singular' )->justReturn( true );
+		Functions\when( 'get_the_ID' )->justReturn( $post_id );
+		Functions\when( 'get_queried_object_id' )->justReturn( 42 );
+
+		$options = \Mockery::mock( Options::class );
+		$options->shouldReceive( 'is_content_filter' )->andReturn( true );
+		$options->shouldReceive( 'get_content_position' )->andReturn( 'after' );
+
+		$test = \Mockery::mock( ContentFilter::class, array( $options ) )->makePartial();
+		$test->shouldReceive( 'filter_string' )->andReturn( '[hint]' );
+
+		$this->assertSame( $expected ? 'Test[hint]' : 'Test', $test->content_filter( 'Test' ) );
 	}
 }
